@@ -202,7 +202,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-11-30 · militaire Smith, crunchs déclinés';
+  const APP_VERSION = '2026-11-30 · séance C rear delt machine';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -777,7 +777,7 @@
     'Flye': 'Écarté', 'Fly': 'Écarté', 'Cable Cross Extension': 'Extension croisée à la poulie', 'Cable Crossover Extension': 'Extension croisée à la poulie', 'Cross Cable Extension': 'Extension croisée à la poulie', 'Hanging Knee Tuck': 'Genou poitrine en suspension', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Seated Cable Row': 'Rowing assis à la poulie basse',
     'Shoulder Press': 'Développé militaire', 'Overhead Press': 'Développé militaire', 'Military Press': 'Développé militaire', 'Dumbbell Shoulder Press': 'Développé militaire aux haltères', 'Front Plank': 'Planche',
     'Barbell Wrist Curl': 'Curl poignets à la barre', 'Dumbbell Wrist Curl': 'Curl poignets aux haltères', 'Wrist Curl': 'Curl poignets', 'Seated Barbell Wrist Curl': 'Curl poignets assis à la barre', 'Machine Seated Row': 'Rowing assis à la machine',
-    'Wide Pull-Up': 'Traction prise large', 'Cable Woodchop': 'Bûcheron à la poulie', 'Russian Twist': 'Russian twist', 'Bicycle Crunch': 'Crunch vélo', 'Body Weight Dip': 'Dips au poids du corps', 'Skull Crusher': 'Barre au front', 'Lying Triceps Extension': 'Extension triceps allongé', 'Lying EZ-Bar Triceps Extension': 'Extension triceps allongé à la barre EZ', 'Dumbbell Lying Triceps Extension': 'Extension triceps allongé aux haltères', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Plank': 'Planche', 'Crunch': 'Crunch'
+    'Wide Pull-Up': 'Traction prise large', 'Machine Reverse Fly': 'Rear delt fly à la machine', 'Reverse Pec Deck': 'Rear delt fly à la machine', 'Cable Woodchop': 'Bûcheron à la poulie', 'Russian Twist': 'Russian twist', 'Bicycle Crunch': 'Crunch vélo', 'Body Weight Dip': 'Dips au poids du corps', 'Skull Crusher': 'Barre au front', 'Lying Triceps Extension': 'Extension triceps allongé', 'Lying EZ-Bar Triceps Extension': 'Extension triceps allongé à la barre EZ', 'Dumbbell Lying Triceps Extension': 'Extension triceps allongé aux haltères', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Plank': 'Planche', 'Crunch': 'Crunch'
   };
   const exoFr = (e) => EXO_FR[e] || e;
   const MUSCLE_FR = { Chest: 'Pectoraux', Shoulders: 'Épaules', Triceps: 'Triceps', Biceps: 'Biceps', Lats: 'Dos', 'Upper Back': 'Dos', 'Lower Back': 'Dos', Back: 'Dos', Trapezius: 'Trapèzes',
@@ -880,9 +880,9 @@
     ] }
 ,
     { id: 'C', titre: 'Séance C · Dos, épaules, trapèzes', sous: 'Tirage + épaules · haltères, barre, poulies', exos: [
-      { e: 'Bent Over Row', alt: ['Barbell Row', 'Bent Over Barbell Row', 'Barbell Bent Over Row'], label: 'Rowing à la barre (buste penché)', s: 4, r: [8, 10], muscles: ['Lats', 'Biceps', 'Lower Back', 'Trapezius'], depart: 'Nouveau : commence vers 40 kg, dos plat, barre tirée vers le nombril.', departKg: 40 },
       { e: 'Wide Grip Lat Pulldown', alt: ['Wide Grip Cable Lat Pulldown', 'Wide-Grip Lat Pulldown', 'Lat Pulldown'], label: 'Tirage vertical prise large', s: 3, r: [8, 10], muscles: ['Lats', 'Biceps'], depart: 'Nouveau : commence vers 59 kg (tu fais 66 kg en prise neutre).', departKg: 59 },
       { e: 'One Arm Dumbbell Row', alt: ['Single Arm Dumbbell Row', 'One-Arm Dumbbell Row', 'Dumbbell Row', 'Bent Over Dumbbell Row'], label: 'Rowing haltère un bras', s: 3, r: [10, 12], inc: 2, unite: 'par bras', muscles: ['Lats', 'Biceps', 'Trapezius'], depart: 'Nouveau : genou et main sur le banc, commence vers 22 kg.', departKg: 22 },
+      { e: 'Machine Reverse Fly', alt: ['Reverse Pec Deck', 'Reverse Pec Deck Fly', 'Machine Rear Delt Fly', 'Rear Delt Machine Fly', 'Rear Delt Fly Machine', 'Reverse Machine Fly', 'Pec Deck Rear Delt Fly', 'Rear Delt Fly'], label: 'Rear delt fly à la machine', s: 4, r: [12, 15], muscles: ['Shoulders', 'Trapezius'], depart: 'Nouveau : commence léger, assis face au dossier, bras tendus ouverts en T, 15 répétitions propres.' },
       { e: 'Face Pull', alt: ['Cable Face Pull', 'Rope Face Pull'], label: 'Face pull à la corde', s: 3, r: [12, 15], muscles: ['Shoulders', 'Trapezius'], depart: 'Nouveau : poulie à hauteur du visage, coudes hauts, commence vers 18 kg.', departKg: 18 },
       { e: 'Lateral Raise', alt: ['Dumbbell Lateral Raise', 'Standing Dumbbell Lateral Raise'], label: 'Élévation latérale', s: 3, r: [12, 15], inc: 2, unite: 'par haltère', muscles: ['Shoulders'], depart: 'Nouveau : commence léger, vers 8 kg par haltère.', departKg: 8 },
       { e: 'Dumbbell Shrug', alt: ['Shrug', 'Barbell Shrug'], label: 'Shrug aux haltères', s: 3, r: [12, 15], inc: 2, unite: 'par haltère', muscles: ['Trapezius'], depart: 'Nouveau : épaules vers les oreilles, sans rouler, commence vers 24 kg par haltère.', departKg: 24 },
