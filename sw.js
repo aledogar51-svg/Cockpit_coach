@@ -1,7 +1,7 @@
 // Cockpit – service worker : rend l'appli installable et utilisable hors connexion.
 // Ne met JAMAIS en cache les appels Google (connexion, Drive) : seules les pièces de l'appli sont gardées.
-const VERSION = 'cockpit-v34';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+const VERSION = 'cockpit-v35';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './fiches.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
