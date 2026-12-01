@@ -15,8 +15,9 @@ import Toybox.WatchUi;
 // Étapes d'une série
 const PH_SET = 0;    // série en cours
 const PH_REPS = 1;   // saisie des répétitions (ou des secondes)
-const PH_KG = 2;     // saisie de la charge
+const PH_KG = 2;     // saisie de la charge : kilos entiers (pas de 1)
 const PH_REST = 3;   // repos
+const PH_KGD = 4;    // saisie de la charge : demi-kilo (,0 ou ,5)
 
 class WorkoutView extends WatchUi.View {
 
@@ -31,6 +32,7 @@ class WorkoutView extends WatchUi.View {
     var setStart = 0;      // System.getTimer() au début de la série
     var restEnd = 0;       // System.getTimer() de fin du repos
     var restBuzzed = false; // vibration de fin de repos déjà faite
+    var restOn = false;    // le repos tourne (il démarre dès la fin de la série)
     var results = [];      // [ [nom Strava, kg, reps], ... ] une ligne par série
     var lastKg = {};       // dernière charge saisie par exercice
     var session = null;
@@ -61,7 +63,7 @@ class WorkoutView extends WatchUi.View {
     }
 
     function onTick() as Void {
-        if (phase == PH_REST && !restBuzzed && System.getTimer() >= restEnd) {
+        if (restOn && !restBuzzed && System.getTimer() >= restEnd) {
             restBuzzed = true;
             buzz();
         }
@@ -74,6 +76,7 @@ class WorkoutView extends WatchUi.View {
 
     function startSet() as Void {
         phase = PH_SET;
+        restOn = false;
         setStart = System.getTimer();
     }
 
@@ -90,6 +93,10 @@ class WorkoutView extends WatchUi.View {
         var k = lastKg[e["e"]];
         kg = k != null ? k : (e["kg"] == null ? 0.0 : e["kg"].toFloat());
         phase = PH_REPS;
+        // le repos démarre tout de suite, pendant la saisie des répétitions et de la charge
+        restOn = true;
+        restBuzzed = false;
+        restEnd = System.getTimer() + (e["rp"] as Number) * 1000;
     }
 
     function adjust(d as Number) as Void {
@@ -101,10 +108,14 @@ class WorkoutView extends WatchUi.View {
                 reps = 0;
             }
         } else if (phase == PH_KG) {
-            kg += d * e["st"].toFloat();
+            kg += d;                       // kilos entiers, la décimale est gardée
             if (kg < 0) {
                 kg = 0.0;
             }
+        } else if (phase == PH_KGD) {
+            var whole = kg.toNumber();     // ,0 <-> ,5 sans toucher aux kilos
+            var half = kg - whole >= 0.25;
+            kg = half ? whole.toFloat() : whole + 0.5;
         } else if (phase == PH_REST) {
             restEnd += d * 15000;   // +/- 15 s de repos
             if (restEnd > System.getTimer()) {
@@ -127,6 +138,8 @@ class WorkoutView extends WatchUi.View {
                 phase = PH_KG;
             }
         } else if (phase == PH_KG) {
+            phase = PH_KGD;
+        } else if (phase == PH_KGD) {
             saveSet();
         } else if (phase == PH_REST) {
             nextSet();
@@ -145,9 +158,7 @@ class WorkoutView extends WatchUi.View {
             finish(true);
             return;
         }
-        phase = PH_REST;
-        restBuzzed = false;
-        restEnd = System.getTimer() + (e["rp"] as Number) * 1000;
+        phase = PH_REST;   // le repos tourne déjà depuis la fin de la série
     }
 
     function nextSet() as Void {
@@ -240,6 +251,10 @@ class WorkoutView extends WatchUi.View {
         var e = ex();
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
+        if (phase == PH_REPS || phase == PH_KG || phase == PH_KGD) {
+            drawEdit(dc, e);
+            return;
+        }
 
         // en-tête : séance, exercice n / N, fréquence cardiaque
         var info = Activity.getActivityInfo();
@@ -297,18 +312,75 @@ class WorkoutView extends WatchUi.View {
                 var el = (System.getTimer() - setStart) / 1000;
                 dc.drawText(w / 2, h * 0.72, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
             }
+        }
+    }
+
+    // grand chiffre ; la partie « ,5 » est écrite à part (les polices de chiffres n'ont pas toujours la virgule)
+    function drawBig(dc as Graphics.Dc, x, y, txt as String) as Void {
+        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var i = txt.find(",");
+        if (i == null) {
+            dc.drawText(x, y, Graphics.FONT_NUMBER_THAI_HOT, txt, c);
+            return;
+        }
+        var a = txt.substring(0, i);
+        var b = txt.substring(i, txt.length());
+        var wa = dc.getTextWidthInPixels(a, Graphics.FONT_NUMBER_THAI_HOT);
+        var wb = dc.getTextWidthInPixels(b, Graphics.FONT_LARGE);
+        var x0 = x - (wa + wb) / 2;
+        var l = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.drawText(x0, y, Graphics.FONT_NUMBER_THAI_HOT, a, l);
+        dc.drawText(x0 + wa, y + 14, Graphics.FONT_LARGE, b, l);
+    }
+
+    // chrono de repos (déjà lancé), en petit en haut des écrans de saisie
+    function restText() as String {
+        var ms = restEnd - System.getTimer();
+        return ms < 0 ? "-" + fmtTime((-ms) / 1000) : fmtTime((ms + 999) / 1000);
+    }
+
+    // écrans de saisie (répétitions, kilos, demi-kilo) : toute la hauteur sert à glisser
+    function drawEdit(dc as Graphics.Dc, e as Dictionary) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var over = restEnd - System.getTimer() < 0;
+        dc.setColor(over ? Graphics.COLOR_RED : ACCENT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.13, Graphics.FONT_TINY, "Repos " + restText(), c);
+
+        var isReps = phase == PH_REPS;
+        var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : (phase == PH_KG ? "Charge (kg)" : "Demi-kilo");
+        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.25, Graphics.FONT_XTINY, label, c);
+
+        var cur;
+        var up;
+        var dn;
+        if (isReps) {
+            var st = e["t"] == 1 ? 5 : 1;
+            cur = reps.toString();
+            up = (reps + st).toString();
+            dn = reps - st >= 0 ? (reps - st).toString() : "";
+        } else if (phase == PH_KG) {
+            cur = fmtKg(kg);
+            up = fmtKg(kg + 1);
+            dn = kg - 1 >= 0 ? fmtKg(kg - 1) : "";
         } else {
-            var isReps = phase == PH_REPS;
-            var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : "Charge (kg)";
-            var val = isReps ? reps.toString() : fmtKg(kg);
+            var whole = kg.toNumber();
+            var other = kg - whole >= 0.25 ? whole.toFloat() : whole + 0.5;
+            cur = fmtKg(kg);
+            up = fmtKg(other);
+            dn = fmtKg(other);
+        }
+        // roulette : valeur suivante en haut, valeur précédente en bas, en gris
+        dc.setColor(0x4A5058, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.36, Graphics.FONT_MEDIUM, up.equals("PDC") ? "" : up, c);
+        dc.drawText(w / 2, h * 0.76, Graphics.FONT_MEDIUM, dn.equals("PDC") ? "" : dn, c);
+        dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
+        drawBig(dc, w / 2, h * 0.56, cur.equals("PDC") ? "0" : cur);
+        if (isReps) {
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.5, Graphics.FONT_XTINY, label, c);
-            dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.64, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
-            if (isReps) {
-                dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(w / 2, h * 0.8, Graphics.FONT_XTINY, "objectif " + fmtRange(e), c);
-            }
+            dc.drawText(w / 2, h * 0.88, Graphics.FONT_XTINY, "objectif " + fmtRange(e), c);
         }
     }
 }
@@ -357,9 +429,43 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         return false;
     }
 
+    var dragY = 0;
+    var dragMoved = false;
+    var lastDrag = -10000;
+
+    function onDrag(evt as WatchUi.DragEvent) as Boolean {
+        var y = evt.getCoordinates()[1];
+        var t = evt.getType();
+        if (t == WatchUi.DRAG_TYPE_START) {
+            dragY = y;
+            dragMoved = false;
+        } else {
+            var dy = dragY - y;    // doigt qui monte = valeur qui augmente
+            while (dy >= 30) {
+                view.adjust(1);
+                dragY -= 30;
+                dy -= 30;
+                dragMoved = true;
+            }
+            while (dy <= -30) {
+                view.adjust(-1);
+                dragY += 30;
+                dy += 30;
+                dragMoved = true;
+            }
+            if (dragMoved) {
+                lastDrag = System.getTimer();
+            }
+        }
+        return true;
+    }
+
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
         trace("swipe " + d.toString());
+        if (System.getTimer() - lastDrag < 600) {
+            return true;   // déjà compté pendant le glissement
+        }
         // testé sur la fr165 : doigt vers le haut = SWIPE_DOWN (2), doigt vers le bas = SWIPE_UP (0)
         if (d == WatchUi.SWIPE_DOWN) {
             view.adjust(1);

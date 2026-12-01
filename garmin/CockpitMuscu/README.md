@@ -46,12 +46,15 @@ Les commandes sont les mêmes que pour l'activité Musculation native :
 | Accueil | quitter | changer de séance | commencer |
 | Série en cours | série finie | — | menu (pause) |
 | Répétitions | valider | +1 / −1 (gainage : ±5 s) | menu |
-| Charge | valider | ± le pas de l'exercice | menu |
+| Charge (kg) | passer au demi-kilo | ±1 kg | menu |
+| Demi-kilo | valider | ,0 ↔ ,5 | menu |
 | Repos | passer le repos | +15 s / −15 s | menu |
 
 Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les boutons HAUT et BAS ajustent aussi les valeurs. Sur la fr165, un doigt qui monte arrive dans l'appli comme SWIPE_DOWN : c'est voulu dans le code.
 
 - Chaque appui sur BACK fait vibrer brièvement la montre. Elle ne crée plus de tours, donc plus d'alerte « circuit ».
+- Le repos démarre dès que tu appuies sur BACK à la fin de la série. Il tourne aussi pendant la saisie des répétitions et de la charge : il est affiché en haut de l'écran.
+- Les écrans de saisie fonctionnent comme une roulette : glisse le doigt n'importe où sur l'écran, avec un cran tous les 30 pixels.
 - Le repos se décompte. À zéro, la montre vibre et le chrono passe en rouge avec un « - » tant que tu n'as pas appuyé sur BACK.
 - Pendant la série, la charge et l'objectif sont sur une seule ligne. Aucun chrono, sauf pour le gainage.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
