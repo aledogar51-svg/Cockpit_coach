@@ -49,7 +49,7 @@ Les commandes sont les mêmes que pour l'activité Musculation native :
 | Charge | valider | ± le pas de l'exercice | menu |
 | Repos | passer le repos | +15 s / −15 s | menu |
 
-Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les boutons HAUT et BAS ajustent aussi les valeurs.
+Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les boutons HAUT et BAS ajustent aussi les valeurs. Sur la fr165, un doigt qui monte arrive dans l'appli comme SWIPE_DOWN : c'est voulu dans le code.
 
 - La montre vibre à la fin du repos et passe à la série suivante.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.

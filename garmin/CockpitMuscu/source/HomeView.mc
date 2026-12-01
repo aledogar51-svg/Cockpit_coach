@@ -100,7 +100,7 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v5", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v6", c);
 
         var S = seance();
         if (S == null) {
@@ -133,20 +133,18 @@ class HomeView extends WatchUi.View {
     }
 }
 
-class HomeDelegate extends WatchUi.BehaviorDelegate {
+// Mêmes commandes que pendant la séance : START commence, glisser ou HAUT / BAS change de séance,
+// BACK quitte, toucher l'écran ne fait rien.
+class HomeDelegate extends WatchUi.InputDelegate {
 
     var view;
-    var lastTap = -10000;   // sur la fr165, toucher l'écran arrive aussi comme START
 
     function initialize(v) {
-        BehaviorDelegate.initialize();
+        InputDelegate.initialize();
         view = v;
     }
 
-    function onSelect() as Boolean {
-        if (System.getTimer() - lastTap < 500) {
-            return true;
-        }
+    function start() as Void {
         var S = view.seance();
         if (S != null) {
             var wv = new WorkoutView(S, view);
@@ -154,33 +152,40 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
         } else {
             view.fetchPlan();
         }
-        return true;
     }
 
-    function onNextPage() as Boolean {
-        view.move(1);
-        return true;
+    function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        var k = evt.getKey();
+        if (k == WatchUi.KEY_ENTER || k == WatchUi.KEY_START) {
+            start();
+            return true;
+        }
+        if (k == WatchUi.KEY_DOWN) {
+            view.move(1);
+            return true;
+        }
+        if (k == WatchUi.KEY_UP) {
+            view.move(-1);
+            return true;
+        }
+        if (k == WatchUi.KEY_MENU) {
+            view.fetchPlan();
+            return true;
+        }
+        return false;   // BACK : quitte l'appli
     }
 
-    function onPreviousPage() as Boolean {
-        view.move(-1);
-        return true;
-    }
-
-    function onMenu() as Boolean {
-        view.fetchPlan();
-        return true;
-    }
-
-    // glisser vers le haut / le bas : changer de séance
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
-        return false;   // la montre le traduit en page suivante / précédente
+        if (d == WatchUi.SWIPE_DOWN) {
+            view.move(1);
+        } else if (d == WatchUi.SWIPE_UP) {
+            view.move(-1);
+        }
+        return true;
     }
 
-    // toucher l'écran ne lance pas la séance par erreur
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        lastTap = System.getTimer();
         return true;
     }
 }

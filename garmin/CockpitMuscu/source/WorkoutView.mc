@@ -239,10 +239,7 @@ class WorkoutView extends WatchUi.View {
         var hr = info != null && info.currentHeartRate != null ? "  FC " + info.currentHeartRate.toString() : "";
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.12, Graphics.FONT_XTINY, S["id"].toString() + " · " + (ei + 1).toString() + "/" + exos.size().toString() + hr, c);
-        if (!dbg.equals("")) {
-            dc.setColor(0xFFB020, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.93, Graphics.FONT_XTINY, "v5 " + dbg, c);
-        }
+
 
         if (phase == PH_REST) {
             var left = (restEnd - System.getTimer()) / 1000;
@@ -360,9 +357,10 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
         trace("swipe " + d.toString());
-        if (d == WatchUi.SWIPE_UP) {
+        // testé sur la fr165 : doigt vers le haut = SWIPE_DOWN (2), doigt vers le bas = SWIPE_UP (0)
+        if (d == WatchUi.SWIPE_DOWN) {
             view.adjust(1);
-        } else if (d == WatchUi.SWIPE_DOWN) {
+        } else if (d == WatchUi.SWIPE_UP) {
             view.adjust(-1);
         }
         return true;    // aucun glissement ne change d'écran
