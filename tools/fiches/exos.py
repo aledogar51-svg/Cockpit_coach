@@ -378,3 +378,18 @@ def machine_rear_delt_fly():
     handle = lambda h, c: seg((h[0], h[1] - 9), (h[0], h[1] + 9), c, 5)
     return svg(s + body(a, True) + handle(a.ha, EQ2) + handle(a.ha2, EQ2) + body(b, hi=('ua',)) + handle(b.ha, EQ) + handle(b.ha2, EQ)
                + arrow((102, 48), (68, 44), -10) + arrow((138, 48), (172, 44), 10))
+
+
+def kettlebell(p, col=None):
+    c = col or EQ
+    x, y = p
+    return (f'<path d="M{x - 5:.1f},{y + 2:.1f} Q{x - 5:.1f},{y - 6:.1f} {x:.1f},{y - 6:.1f} Q{x + 5:.1f},{y - 6:.1f} {x + 5:.1f},{y + 2:.1f}" fill="none" stroke="{c}" stroke-width="3"/>'
+            f'<circle cx="{x:.1f}" cy="{y + 8:.1f}" r="8" fill="{c}"/>')
+
+
+@ex
+def side_bend_hyperext():
+    s = floor() + pad((128, 116), (162, 142), 10) + seg((150, 136), (150, 160), EQ, 4) + f'<circle cx="203" cy="152" r="6" fill="{EQ}"/>' + seg((162, 142), (203, 152), EQ, 4) + seg((203, 152), (210, 160), EQ, 4)
+    a = Pose((140, 104), torso=168, ua=95, fa=95, foot=(198, 150))
+    b = Pose((140, 104), torso=219, ua=110, fa=60, foot=(198, 150))
+    return svg(s + body(a, True) + kettlebell(a.ha, EQ2) + body(b, hi=('torso',)) + kettlebell(b.ha) + arrow((60, 118), (80, 52), -24))

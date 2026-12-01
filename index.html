@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-11-30 · fiches exercices';
+  const APP_VERSION = '2026-12-01 · flexion latérale kettlebell';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -802,7 +802,7 @@
     'Flye': 'Écarté', 'Fly': 'Écarté', 'Cable Cross Extension': 'Extension croisée à la poulie', 'Cable Crossover Extension': 'Extension croisée à la poulie', 'Cross Cable Extension': 'Extension croisée à la poulie', 'Hanging Knee Tuck': 'Genou poitrine en suspension', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Seated Cable Row': 'Rowing assis à la poulie basse',
     'Shoulder Press': 'Développé militaire', 'Overhead Press': 'Développé militaire', 'Military Press': 'Développé militaire', 'Dumbbell Shoulder Press': 'Développé militaire aux haltères', 'Front Plank': 'Planche',
     'Barbell Wrist Curl': 'Curl poignets à la barre', 'Dumbbell Wrist Curl': 'Curl poignets aux haltères', 'Wrist Curl': 'Curl poignets', 'Seated Barbell Wrist Curl': 'Curl poignets assis à la barre', 'Machine Seated Row': 'Rowing assis à la machine',
-    'Wide Pull-Up': 'Traction prise large', 'Machine Reverse Fly': 'Rear delt fly à la machine', 'Reverse Pec Deck': 'Rear delt fly à la machine', 'Cable Woodchop': 'Bûcheron à la poulie', 'Russian Twist': 'Russian twist', 'Bicycle Crunch': 'Crunch vélo', 'Body Weight Dip': 'Dips au poids du corps', 'Skull Crusher': 'Barre au front', 'Lying Triceps Extension': 'Extension triceps allongé', 'Lying EZ-Bar Triceps Extension': 'Extension triceps allongé à la barre EZ', 'Dumbbell Lying Triceps Extension': 'Extension triceps allongé aux haltères', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Plank': 'Planche', 'Crunch': 'Crunch'
+    'Wide Pull-Up': 'Traction prise large', 'Side Hyperextension': 'Flexion latérale au banc à lombaires', 'Machine Reverse Fly': 'Rear delt fly à la machine', 'Reverse Pec Deck': 'Rear delt fly à la machine', 'Cable Woodchop': 'Bûcheron à la poulie', 'Russian Twist': 'Russian twist', 'Bicycle Crunch': 'Crunch vélo', 'Body Weight Dip': 'Dips au poids du corps', 'Skull Crusher': 'Barre au front', 'Lying Triceps Extension': 'Extension triceps allongé', 'Lying EZ-Bar Triceps Extension': 'Extension triceps allongé à la barre EZ', 'Dumbbell Lying Triceps Extension': 'Extension triceps allongé aux haltères', 'Hanging Knee Raise': 'Genou poitrine en suspension', 'Plank': 'Planche', 'Crunch': 'Crunch'
   };
   const exoFr = (e) => EXO_FR[e] || e;
   const MUSCLE_FR = { Chest: 'Pectoraux', Shoulders: 'Épaules', Triceps: 'Triceps', Biceps: 'Biceps', Lats: 'Dos', 'Upper Back': 'Dos', 'Lower Back': 'Dos', Back: 'Dos', Trapezius: 'Trapèzes',
@@ -923,7 +923,7 @@
       { e: 'Skull Crusher', alt: ['EZ Bar Skull Crusher', 'EZ-Bar Skullcrusher', 'Skullcrusher', 'Lying Triceps Extension', 'Lying EZ-Bar Triceps Extension', 'EZ-Bar Lying Triceps Extension', 'Barbell Lying Triceps Extension', 'Dumbbell Lying Triceps Extension'], label: 'Barre au front', s: 3, r: [10, 12] },
       { e: 'Dumbbell Biceps Curl', alt: ['Dumbbell Curl', 'Standing Dumbbell Biceps Curl', 'Alternating Dumbbell Curl', 'Incline Dumbbell Biceps Curl'], label: 'Curl biceps aux haltères', s: 3, r: [10, 12], inc: 2, unite: 'par haltère', muscles: ['Biceps'], depart: 'Nouveau : commence vers 12 kg par haltère.', departKg: 12 },
       { e: 'Crunch', alt: ['Crunches', 'Abdominal Crunch', 'Decline Crunch', 'Decline Bench Crunch'], label: 'Crunch au banc décliné', s: 3, r: [15, 25], pdc: true, muscles: ['Abdominals'] },
-      { e: 'Bicycle Crunch', alt: ['Bicycle Crunches', 'Bicycle', 'Decline Twisting Crunch', 'Decline Oblique Crunch', 'Twisting Crunch', 'Oblique Crunch', 'Cross Body Crunch'], label: 'Crunch avec rotation au banc décliné (total 2 côtés)', s: 3, r: [20, 30], pdc: true, muscles: ['Obliques', 'Abdominals'], depart: 'Nouveau (obliques) : au banc décliné, en montant coude vers le genou opposé, alterne les côtés.' }
+      { e: 'Side Hyperextension', alt: ['45 Degree Side Bend', '45° Side Bend', 'Roman Chair Side Bend', 'Hyperextension Side Bend', 'Kettlebell Side Bend', 'Side Bend', 'Dumbbell Side Bend', 'Weighted Side Hyperextension', 'Side Hyperextensions'], label: 'Flexion latérale au banc à lombaires (kettlebell, par côté)', s: 3, r: [12, 15], muscles: ['Obliques', 'Lower Back'], departKg: 8, depart: 'Nouveau (obliques) : commence avec une kettlebell de 8 kg, descends sur le côté et remonte jusqu\u2019à l\u2019alignement.' }
     ] }
   ];
   EXO_FR['Plank'] = EXO_FR['Plank'] || 'Planche';

@@ -128,3 +128,7 @@ MUSCLES = {
     'decline_crunch': (['abs'], []),
     'decline_twist_crunch': (['obliques', 'abs'], []),
 }
+
+ICONS['kettlebell'] = ('Kettlebell', _s('<path d="M15 12 Q15 3 22 3 Q29 3 29 12" stroke-width="2.8"/><circle cx="22" cy="17" r="8" fill="#252A31" stroke="none"/>'))
+EQUIP['side_bend_hyperext'] = 'kettlebell'
+MUSCLES['side_bend_hyperext'] = (['obliques'], ['lowback'])

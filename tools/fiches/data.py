@@ -109,8 +109,8 @@ SEANCES = [
   dict(f='decline_crunch', nom='Crunch au banc décliné', sr='3 × 15–25', rep='', mus='Abdos',
        pts=['Jambes calées sous les boudins, tête vers le bas', 'Enroule le buste vers les genoux', 'Redescends lentement, sans poser les épaules'],
        err='Tirer sur la nuque avec les mains', g=''),
-  dict(f='decline_twist_crunch', nom='Crunch avec rotation au banc décliné', sr='3 × 20–30 (total 2 côtés)', rep='', mus='Obliques, abdos',
-       pts=['Même position que le crunch', 'En montant, coude vers le genou opposé', 'Alterne droite / gauche à chaque répétition'],
-       err='Tourner seulement la tête ou les bras', g='', new=True),
+  dict(f='side_bend_hyperext', nom='Flexion latérale au banc à lombaires (kettlebell)', sr='3 × 12–15 par côté', rep='', mus='Obliques, lombaires',
+       pts=['De côté sur le banc à lombaires, pieds calés', 'Kettlebell dans la main du bas', 'Descends sur le côté, puis remonte jusqu’à l’alignement'],
+       err='Remonter plus haut que l’alignement ou tourner le buste', g=''),
  ]),
 ]
