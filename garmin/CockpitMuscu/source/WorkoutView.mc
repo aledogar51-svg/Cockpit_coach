@@ -34,6 +34,7 @@ class WorkoutView extends WatchUi.View {
     var lastKg = {};       // dernière charge saisie par exercice
     var session = null;
     var timer;
+    var dbg = "";          // diagnostic des boutons (temporaire)
 
     function initialize(seance, homeView) {
         View.initialize();
@@ -238,6 +239,10 @@ class WorkoutView extends WatchUi.View {
         var hr = info != null && info.currentHeartRate != null ? "  FC " + info.currentHeartRate.toString() : "";
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.12, Graphics.FONT_XTINY, S["id"].toString() + " · " + (ei + 1).toString() + "/" + exos.size().toString() + hr, c);
+        if (!dbg.equals("")) {
+            dc.setColor(0xFFB020, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.93, Graphics.FONT_XTINY, "v3 " + dbg, c);
+        }
 
         if (phase == PH_REST) {
             var left = (restEnd - System.getTimer()) / 1000;
@@ -257,7 +262,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : +/- 15 s   BACK : go", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : +/-15 s · BACK : go", c);
             return;
         }
 
@@ -282,7 +287,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "BACK : série finie   START : menu", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "BACK : fini · START : menu", c);
         } else {
             var isReps = phase == PH_REPS;
             var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : "Charge (kg)";
@@ -293,7 +298,7 @@ class WorkoutView extends WatchUi.View {
             dc.drawText(w / 2, h * 0.6, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, isReps ? "objectif " + fmtRange(e) : "pas de " + fmtKg(e["st"]) + " kg", c);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : ajuster   BACK : ok", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : ajuster · BACK : ok", c);
         }
     }
 }
@@ -303,21 +308,29 @@ class WorkoutView extends WatchUi.View {
 //   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
 //   bouton START : menu (pause)
 //   toucher l'écran ou glisser à droite : ne fait rien (pas d'action par erreur)
+// Commandes comme l'activité Musculation native :
+//   bouton BACK : étape suivante (série finie, valider, passer le repos)
+//   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
+//   bouton START : menu (pause)
+//   toucher l'écran ou glisser à droite : ne fait rien
 class WorkoutDelegate extends WatchUi.BehaviorDelegate {
 
     var view;
+    var lastSwipe = 0;     // un glissement à droite déclenche aussi onBack : on l'ignore
 
     function initialize(v) {
         BehaviorDelegate.initialize();
         view = v;
     }
 
+    function trace(t as String) as Void {
+        view.dbg = t;
+        WatchUi.requestUpdate();
+    }
+
     function onKey(evt as WatchUi.KeyEvent) as Boolean {
         var k = evt.getKey();
-        if (k == WatchUi.KEY_ESC || k == WatchUi.KEY_LAP) {
-            view.confirm();
-            return true;
-        }
+        trace("key " + k.toString());
         if (k == WatchUi.KEY_ENTER || k == WatchUi.KEY_START) {
             view.openMenu();
             return true;
@@ -330,40 +343,53 @@ class WorkoutDelegate extends WatchUi.BehaviorDelegate {
             view.adjust(-1);
             return true;
         }
-        return false;
+        return false;   // BACK : laissé à onBack
+    }
+
+    function onBack() as Boolean {
+        if (System.getTimer() - lastSwipe < 600) {
+            trace("back (glisser)");
+            return true;
+        }
+        trace("back");
+        view.confirm();
+        return true;
     }
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
+        lastSwipe = System.getTimer();
+        trace("swipe " + d.toString());
         if (d == WatchUi.SWIPE_UP) {
             view.adjust(1);
         } else if (d == WatchUi.SWIPE_DOWN) {
             view.adjust(-1);
         }
-        return true;   // aucun glissement ne change d'écran
+        return true;
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
+        trace("tap");
         return true;
     }
 
     function onSelect() as Boolean {
-        return true;
-    }
-
-    function onBack() as Boolean {
+        trace("select");
         return true;
     }
 
     function onNextPage() as Boolean {
+        trace("next");
         return true;
     }
 
     function onPreviousPage() as Boolean {
+        trace("prev");
         return true;
     }
 
     function onMenu() as Boolean {
+        trace("menu");
         view.openMenu();
         return true;
     }
