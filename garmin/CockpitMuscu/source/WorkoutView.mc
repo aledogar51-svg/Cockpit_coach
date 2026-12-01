@@ -241,7 +241,7 @@ class WorkoutView extends WatchUi.View {
         dc.drawText(w / 2, h * 0.12, Graphics.FONT_XTINY, S["id"].toString() + " · " + (ei + 1).toString() + "/" + exos.size().toString() + hr, c);
         if (!dbg.equals("")) {
             dc.setColor(0xFFB020, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.93, Graphics.FONT_XTINY, "v3 " + dbg, c);
+            dc.drawText(w / 2, h * 0.93, Graphics.FONT_XTINY, "v4 " + dbg, c);
         }
 
         if (phase == PH_REST) {
@@ -313,10 +313,15 @@ class WorkoutView extends WatchUi.View {
 //   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
 //   bouton START : menu (pause)
 //   toucher l'écran ou glisser à droite : ne fait rien
+// Commandes comme l'activité Musculation native.
+// Ce que la Forerunner 165 envoie réellement (testé) : toucher l'écran -> onSelect, START -> onSelect,
+// BACK -> onBack, glisser vers le haut -> onNextPage, glisser vers le bas -> onPreviousPage.
+//   BACK : étape suivante      glisser haut / bas : + / -      START : menu      toucher : rien
 class WorkoutDelegate extends WatchUi.BehaviorDelegate {
 
     var view;
-    var lastSwipe = 0;     // un glissement à droite déclenche aussi onBack : on l'ignore
+    var lastTap = -10000;   // un toucher arrive aussi comme onSelect : on l'ignore
+    var lastSwipe = -10000; // un glissement à droite arrive aussi comme onBack : on l'ignore
 
     function initialize(v) {
         BehaviorDelegate.initialize();
@@ -328,27 +333,36 @@ class WorkoutDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.requestUpdate();
     }
 
-    function onKey(evt as WatchUi.KeyEvent) as Boolean {
-        var k = evt.getKey();
-        trace("key " + k.toString());
-        if (k == WatchUi.KEY_ENTER || k == WatchUi.KEY_START) {
-            view.openMenu();
+    function onTap(evt as WatchUi.ClickEvent) as Boolean {
+        lastTap = System.getTimer();
+        trace("tap");
+        return true;
+    }
+
+    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        lastSwipe = System.getTimer();
+        trace("swipe " + evt.getDirection().toString());
+        return false;   // laisse la montre traduire en page suivante / précédente
+    }
+
+    function onKeyPressed(evt as WatchUi.KeyEvent) as Boolean {
+        trace("press " + evt.getKey().toString());
+        return false;
+    }
+
+    function onSelect() as Boolean {
+        if (System.getTimer() - lastTap < 500) {
+            trace("select (toucher, ignoré)");
             return true;
         }
-        if (k == WatchUi.KEY_UP) {
-            view.adjust(1);
-            return true;
-        }
-        if (k == WatchUi.KEY_DOWN) {
-            view.adjust(-1);
-            return true;
-        }
-        return false;   // BACK : laissé à onBack
+        trace("select (START)");
+        view.openMenu();
+        return true;
     }
 
     function onBack() as Boolean {
-        if (System.getTimer() - lastSwipe < 600) {
-            trace("back (glisser)");
+        if (System.getTimer() - lastSwipe < 500) {
+            trace("back (glisser, ignoré)");
             return true;
         }
         trace("back");
@@ -356,35 +370,15 @@ class WorkoutDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
-        var d = evt.getDirection();
-        lastSwipe = System.getTimer();
-        trace("swipe " + d.toString());
-        if (d == WatchUi.SWIPE_UP) {
-            view.adjust(1);
-        } else if (d == WatchUi.SWIPE_DOWN) {
-            view.adjust(-1);
-        }
-        return true;
-    }
-
-    function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        trace("tap");
-        return true;
-    }
-
-    function onSelect() as Boolean {
-        trace("select");
-        return true;
-    }
-
     function onNextPage() as Boolean {
-        trace("next");
+        trace("next +");
+        view.adjust(1);
         return true;
     }
 
     function onPreviousPage() as Boolean {
-        trace("prev");
+        trace("prev -");
+        view.adjust(-1);
         return true;
     }
 
