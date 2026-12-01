@@ -1,3 +1,9 @@
 # Données perso : ne jamais publier
 *.json
 !manifest.webmanifest
+
+# Appli montre : adresse et clé du script (secret)
+garmin/CockpitMuscu/resources-local/*.xml
+garmin/CockpitMuscu/bin/
+*.der
+*.pem

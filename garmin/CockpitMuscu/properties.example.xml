@@ -1,0 +1,6 @@
+<!-- Copie ce fichier dans resources-local/properties.xml, puis colle ton adresse et ta clé.
+     resources-local/ n'est jamais envoyé sur GitHub. -->
+<properties>
+    <property id="url" type="string">https://script.google.com/macros/s/COLLE_ICI_TON_ID/exec</property>
+    <property id="key" type="string">COLLE_ICI_TA_CLE_SECRETE</property>
+</properties>

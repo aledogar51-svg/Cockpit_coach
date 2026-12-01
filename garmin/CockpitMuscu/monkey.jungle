@@ -1,0 +1,3 @@
+project.manifest = manifest.xml
+# resources-local contient l'adresse du script et la clé secrète : jamais publié sur GitHub
+base.resourcePath = resources;resources-local

@@ -1,0 +1,50 @@
+# Cockpit Muscu : l'application pour la montre
+
+Une application Connect IQ pour la Forerunner 165. Elle récupère la séance du jour (A, B, C ou D) et ses charges calculées par Cockpit. Elle te guide ensuite série par série et enregistre l'activité « Cockpit X » sur Garmin, qui part vers Strava comme d'habitude.
+
+## Comment elle reçoit la séance
+
+1. Quand tu ouvres Cockpit sur ton téléphone, il envoie le plan des 4 séances au script Google, avec les charges du jour et la prochaine séance du cycle.
+2. Au lancement, la montre demande ce plan au script. Elle passe par ton téléphone, donc l'appli Garmin Connect doit être ouverte en arrière-plan et le Bluetooth activé.
+3. Le dernier plan reçu reste en mémoire sur la montre. Elle fonctionne donc aussi sans réseau à la salle.
+
+## Installation (à faire une fois)
+
+1. **Mettre à jour le script Google** : colle le nouveau `apps-script/Code.gs` dans ton projet Apps Script. Va ensuite dans **Déployer → Gérer les déploiements → ✏️ (modifier) → Version : Nouvelle version → Déployer**. L'adresse ne change pas.
+2. **Installer les outils Garmin sur ton PC** :
+   - installe [Visual Studio Code](https://code.visualstudio.com/) ;
+   - installe le **Connect IQ SDK Manager** : https://developer.garmin.com/connect-iq/sdk/. Avec, télécharge le dernier SDK et l'appareil **Forerunner 165** ;
+   - dans VS Code, installe l'extension **Monkey C** (éditeur : Garmin) ;
+   - dans VS Code, lance la commande `Monkey C: Generate a Developer Key` (Ctrl+Maj+P) et enregistre la clé dans un dossier hors du projet.
+3. **Récupérer le projet** : télécharge le dépôt GitHub `Cockpit_coach` (bouton Code → Download ZIP), puis ouvre le dossier `garmin/CockpitMuscu` dans VS Code.
+4. **Ton adresse et ta clé** : copie `properties.example.xml` dans `resources-local/properties.xml`. Remplace ensuite les deux valeurs par l'adresse du script et la clé secrète, les mêmes que dans les réglages de Cockpit. Ce fichier n'est jamais envoyé sur GitHub.
+
+## Tester dans le simulateur
+
+1. Dans VS Code, lance `Monkey C: Run` et choisis **fr165**. Le simulateur s'ouvre.
+2. L'écran d'accueil doit afficher « Séance C » (ou la prochaine du cycle) et « Plan du jj/mm à jour ».
+3. Pour simuler les boutons : **Entrée** correspond à START, **Échap** à BACK, et les **flèches** à HAUT et BAS.
+
+## Installer sur la montre
+
+1. Lance `Monkey C: Build for Device`, puis choisis **fr165**. Un fichier `CockpitMuscu.prg` est créé dans `bin/`.
+2. Branche la montre en USB et copie ce fichier dans le dossier `GARMIN/APPS` de la montre.
+3. Débranche la montre. L'application apparaît dans la liste des activités et des applications.
+
+## Pendant la séance
+
+| Écran | START | HAUT / BAS | BACK |
+|---|---|---|---|
+| Accueil | commencer la séance affichée | changer de séance | quitter |
+| Série en cours | série finie | — | menu |
+| Répétitions | valider | +1 / −1 (gainage : ±5 s) | menu |
+| Charge | valider | ± le pas de l'exercice | menu |
+| Repos | passer le repos | +15 s / −15 s | menu |
+
+- La montre vibre à la fin du repos et passe à la série suivante.
+- Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
+- Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
+
+## Prochaine étape
+
+Envoyer le détail des séries directement à Cockpit en fin de séance. On n'attendra plus la tâche de 12 h / 20 h.

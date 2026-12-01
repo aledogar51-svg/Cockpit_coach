@@ -323,11 +323,31 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   const cle = PropertiesService.getScriptProperties().getProperty('CLE_SECRETE');
   if (!cle || p.key !== cle) return json_({ error: 'Clé incorrecte.' });
+  // Appli montre : renvoie le plan de muscu publié par Cockpit (rapide, sans synchro Strava)
+  if (p.montre === '1') {
+    const plan = PropertiesService.getScriptProperties().getProperty('PLAN_MONTRE');
+    return json_(plan ? JSON.parse(plan) : { error: 'Ouvre Cockpit sur ton téléphone pour publier le plan.' });
+  }
   let info = null;
   if (p.sync === '1') { try { info = synchroniser({ depuisAppli: true }); } catch (err) { info = { statut: 'erreur', message: String(err.message || err) }; } }
   const data = lireDonnees_();
   data.sync = info;
   return json_(data);
+}
+
+// Cockpit (téléphone) publie ici le plan de muscu du jour pour l'appli montre
+function doPost(e) {
+  const p = (e && e.parameter) || {};
+  const cle = PropertiesService.getScriptProperties().getProperty('CLE_SECRETE');
+  if (!cle || p.key !== cle) return json_({ error: 'Clé incorrecte.' });
+  if (p.action === 'plan') {
+    const txt = (e.postData && e.postData.contents) || '';
+    const plan = JSON.parse(txt);
+    if (!plan || !plan.s || !plan.s.length) return json_({ error: 'Plan vide.' });
+    PropertiesService.getScriptProperties().setProperty('PLAN_MONTRE', JSON.stringify(plan));
+    return json_({ ok: true });
+  }
+  return json_({ error: 'Action inconnue.' });
 }
 
 // ---------------------------------------------------------------------

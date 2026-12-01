@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-01 · roulement par cycle';
+  const APP_VERSION = '2026-12-01 · plan pour la montre';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -328,6 +328,7 @@
       if (data.error) throw new Error(data.error);
       const info = data.sync; delete data.sync;
       saveData(data);
+      setTimeout(pushWatchPlan, 500);
       const added = DATA.acts.length - before;
       if (info && info.statut === 'erreur') toast('Strava indisponible, données du Drive affichées : ' + info.message);
       else if (before === 0) toast(`Données chargées ✓ (${DATA.acts.length} activités)`);
@@ -1023,6 +1024,46 @@
   }
 
 
+
+
+  // ---------- Plan pour l'appli montre (Connect IQ « Cockpit Muscu ») ----------
+  const WATCH_NAME = {
+    'Pull Up': 'Tractions', 'Lat Pulldown': 'Tirage vertical', 'Seated Cable Row': 'Rowing assis', 'Straight Arm Pulldown': 'Tirage bras tendus',
+    'Cable Rear Delt Reverse Fly': 'Extension croisée', 'Ez Bar Preacher Curl': 'Curl pupitre EZ', 'Reverse Wrist Curl': 'Curl prise inversée',
+    'Hanging Knee Raise': 'Chaise romaine', 'Cable Woodchop': 'Bûcheron poulie', 'Bench Press': 'Développé couché',
+    'Smith Machine Incline Bench Press': 'Incliné Smith', 'Flye': 'Écarté poulie basse', 'Smith Machine Overhead Press': 'Militaire Smith',
+    'Machine Single Arm Seated Row': 'Rowing unilatéral', 'Triceps Pressdown': 'Triceps corde', 'Chest Dip': 'Dips', 'Plank': 'Planche',
+    'Russian Twist': 'Russian twist', 'Wide Grip Lat Pulldown': 'Tirage prise large', 'One Arm Dumbbell Row': 'Rowing haltère',
+    'Machine Reverse Fly': 'Rear delt machine', 'Face Pull': 'Face pull', 'Lateral Raise': 'Élévation latérale', 'Dumbbell Shrug': 'Shrug haltères',
+    'Hammer Curl': 'Curl marteau', 'Side Plank': 'Gainage latéral', 'Dumbbell Bench Press': 'DC haltères', 'Incline Dumbbell Bench Press': 'Incliné haltères',
+    'Push Up': 'Pompes', 'Arnold Press': 'Arnold press', 'Chin Up': 'Traction supination', 'Skull Crusher': 'Barre au front',
+    'Dumbbell Biceps Curl': 'Curl haltères', 'Crunch': 'Crunch décliné', 'Side Hyperextension': 'Flexion latérale',
+  };
+  function watchPlan() {
+    const all = muscuSessions(), R = rotationInfo(all);
+    const step = (x) => x.inc || (/smith/i.test(x.e) ? 2.5 : /dumbbell|arnold|hammer|lateral raise|shrug|side hyper/i.test(x.e) ? 2 : /cable|pulldown|pressdown|pushdown|row|fly|flye|face pull|woodchop|machine/i.test(x.e) ? 1 : 2.5);
+    const rest = (x) => (x.pdc && x.unit === 's') || /crunch|twist|plank|knee raise|woodchop|side hyper/i.test(x.e) ? 45 : x.s >= 4 || /bench press|overhead press|pull up|chin up|row|pulldown|dip/i.test(x.e) ? 120 : 75;
+    return {
+      v: 1, d: new Date().toISOString().slice(0, 10), next: R.next,
+      s: PROGRAMME.map((P) => ({
+        id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
+        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); return { n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: rest(x), t: x.unit === 's' ? 1 : 0 }; }),
+      })),
+    };
+  }
+  async function pushWatchPlan() {
+    const { url, key } = cfg();
+    if (!url || !key || !DATA) return;
+    let plan; try { plan = JSON.stringify(watchPlan()); } catch (e) { return; }
+    let prev = {}; try { prev = JSON.parse(localStorage.getItem('cockpit.watchplan.v1') || '{}'); } catch (e) {}
+    const body = plan.replace(/"d":"[^"]*",/, '');
+    if (prev.body === body && Date.now() - (prev.at || 0) < 12 * 3600e3) return;
+    try {
+      const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}&action=plan`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: plan, redirect: 'follow' });
+      const j = await r.json();
+      if (j && j.ok) localStorage.setItem('cockpit.watchplan.v1', JSON.stringify({ body, at: Date.now() }));
+    } catch (e) { /* la montre gardera le plan précédent */ }
+  }
 
   // ---------- Fiche d'exercice (panneau qui monte du bas) ----------
   let FICHE = null;
