@@ -4,6 +4,7 @@ import Toybox.Communications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.PersistedContent;
+import Toybox.System;
 import Toybox.WatchUi;
 
 class HomeView extends WatchUi.View {
@@ -135,6 +136,7 @@ class HomeView extends WatchUi.View {
 class HomeDelegate extends WatchUi.BehaviorDelegate {
 
     var view;
+    var lastTap = -10000;   // sur la fr165, toucher l'écran arrive aussi comme START
 
     function initialize(v) {
         BehaviorDelegate.initialize();
@@ -142,6 +144,9 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() as Boolean {
+        if (System.getTimer() - lastTap < 500) {
+            return true;
+        }
         var S = view.seance();
         if (S != null) {
             var wv = new WorkoutView(S, view);
@@ -170,18 +175,12 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
     // glisser vers le haut / le bas : changer de séance
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
-        if (d == WatchUi.SWIPE_UP) {
-            view.move(1);
-            return true;
-        } else if (d == WatchUi.SWIPE_DOWN) {
-            view.move(-1);
-            return true;
-        }
-        return false;
+        return false;   // la montre le traduit en page suivante / précédente
     }
 
     // toucher l'écran ne lance pas la séance par erreur
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
+        lastTap = System.getTimer();
         return true;
     }
 }
