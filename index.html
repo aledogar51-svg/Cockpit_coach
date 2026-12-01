@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-01 · flexion latérale kettlebell';
+  const APP_VERSION = '2026-12-01 · roulement par cycle';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1087,8 +1087,12 @@
     const lastOf = {}; list.forEach((x) => { if (x.r && !lastOf[x.r.id]) lastOf[x.r.id] = x.date; });
     const last = list.find((x) => x.r);
     const ids = PROGRAMME.map((P) => P.id);
-    const next = last ? ids[(ids.indexOf(last.r.id) + 1) % ids.length] : ids[0];
-    return { lastOf, last, next, list };
+    // Cycle en cours : on note les séances faites depuis le dernier cycle complet ; la prochaine est la première pas encore faite
+    let cycle = new Set();
+    list.filter((x) => x.r).slice().reverse().forEach((x) => { cycle.add(x.r.id); if (ids.every((id) => cycle.has(id))) cycle = new Set(); });
+    const next = ids.find((id) => !cycle.has(id)) || ids[0];
+    const reste = ids.filter((id) => !cycle.has(id));
+    return { lastOf, last, next, list, reste };
   }
   function rotationCard(all, now) {
     const R = rotationInfo(all), dd = (d) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -1098,7 +1102,7 @@
     return `<section class="card">
       <div class="row"><span class="label">Mon roulement</span><span class="small">A → B → C → D</span></div>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">${PROGRAMME.map((x) => { const isN = x.id === R.next, isL = R.last && R.last.r.id === x.id; return `<div style="border-radius:12px;padding:10px 6px;text-align:center;background:${isN ? 'var(--muscu)' : '#1F2328'};color:${isN ? '#14101C' : 'inherit'};${isL ? 'outline:2px solid var(--muscu);outline-offset:-2px' : ''}"><div class="num" style="font-size:22px;font-weight:700">${x.id}</div><div style="font-size:10px;margin-top:2px;${isN ? 'font-weight:700' : 'color:var(--muted)'}">${isN ? 'à faire' : R.lastOf[x.id] ? R.lastOf[x.id].toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : 'pas encore'}</div></div>`; }).join('')}</div>
-      <p style="margin:12px 0 0;font-size:14px;line-height:1.45">${R.last ? `Dernière : <b>séance ${R.last.r.id}</b> (${dd(R.last.date)}, ${agoTxt}).` : 'Aucune séance du programme reconnue pour l’instant.'} Prochaine : <b style="color:var(--muscu)">séance ${R.next}</b>${P ? ` · ${esc(P.titre.replace(/^Séance [A-D] · /, ''))}` : ''}.${ago === 0 ? ' Laisse au moins un jour de repos avant.' : ''}</p>
+      <p style="margin:12px 0 0;font-size:14px;line-height:1.45">${R.last ? `Dernière : <b>séance ${R.last.r.id}</b> (${dd(R.last.date)}, ${agoTxt}).` : 'Aucune séance du programme reconnue pour l’instant.'} Prochaine : <b style="color:var(--muscu)">séance ${R.next}</b>${P ? ` · ${esc(P.titre.replace(/^Séance [A-D] · /, ''))}` : ''}.${R.reste.length > 1 && R.reste.length < 4 ? ` Pour finir le cycle : séances ${R.reste.join(', ')}.` : ''}${ago === 0 ? ' Laisse au moins un jour de repos avant.' : ''}</p>
       <p class="small" style="margin:6px 0 0">Seules tes séances enregistrées « Cockpit A », « Cockpit B »… comptent.</p>
     </section>`;
   }
