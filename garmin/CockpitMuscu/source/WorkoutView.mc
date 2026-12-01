@@ -257,7 +257,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.87, Graphics.FONT_XTINY, "HAUT/BAS : +/- 15 s   START : go", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "HAUT/BAS : +/- 15 s   START : go", c);
             return;
         }
 
@@ -282,7 +282,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.88, Graphics.FONT_XTINY, "START : série finie   BACK : menu", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "START : série finie   BACK : menu", c);
         } else {
             var isReps = phase == PH_REPS;
             var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : "Charge (kg)";
@@ -293,7 +293,7 @@ class WorkoutView extends WatchUi.View {
             dc.drawText(w / 2, h * 0.6, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, isReps ? "objectif " + fmtRange(e) : "pas de " + fmtKg(e["st"]) + " kg", c);
-            dc.drawText(w / 2, h * 0.88, Graphics.FONT_XTINY, "HAUT/BAS : ajuster   START : ok", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "HAUT/BAS : ajuster   START : ok", c);
         }
     }
 }

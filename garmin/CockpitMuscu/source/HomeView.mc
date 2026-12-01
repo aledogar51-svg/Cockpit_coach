@@ -99,7 +99,7 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.14, Graphics.FONT_XTINY, "COCKPIT MUSCU", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU", c);
 
         var S = seance();
         if (S == null) {
@@ -107,27 +107,27 @@ class HomeView extends WatchUi.View {
             dc.drawText(w / 2, h * 0.45, Graphics.FONT_SMALL, loading ? "Chargement..." : "Aucun plan", c);
         } else {
             dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.34, Graphics.FONT_LARGE, "Séance " + S["id"].toString(), c);
+            dc.drawText(w / 2, h * 0.32, Graphics.FONT_LARGE, "Séance " + S["id"].toString(), c);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.55, Graphics.FONT_SMALL, S["t"].toString(), c);
+            dc.drawText(w / 2, h * 0.5, Graphics.FONT_SMALL, S["t"].toString(), c);
             var x = S["x"] as Array;
             var series = 0;
             for (var i = 0; i < x.size(); i++) {
                 series += (x[i] as Dictionary)["s"] as Number;
             }
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.64, Graphics.FONT_XTINY, x.size().toString() + " exercices · " + series.toString() + " séries", c);
+            dc.drawText(w / 2, h * 0.59, Graphics.FONT_XTINY, x.size().toString() + " exercices · " + series.toString() + " séries", c);
             var p = plan;
             if (p != null && S["id"].equals(p["next"])) {
                 dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(w / 2, h * 0.72, Graphics.FONT_XTINY, "prochaine du cycle", c);
+                dc.drawText(w / 2, h * 0.66, Graphics.FONT_XTINY, "prochaine du cycle", c);
             }
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.82, Graphics.FONT_XTINY, "START : commencer", c);
+            dc.drawText(w / 2, h * 0.74, Graphics.FONT_XTINY, "START : commencer", c);
         }
         if (status != null) {
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.91, Graphics.FONT_XTINY, status, c);
+            dc.drawText(w / 2, h * 0.83, Graphics.FONT_XTINY, status, c);
         }
     }
 }
