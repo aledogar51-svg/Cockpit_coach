@@ -51,7 +51,9 @@ Les commandes sont les mêmes que pour l'activité Musculation native :
 
 Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les boutons HAUT et BAS ajustent aussi les valeurs. Sur la fr165, un doigt qui monte arrive dans l'appli comme SWIPE_DOWN : c'est voulu dans le code.
 
-- La montre vibre à la fin du repos et passe à la série suivante.
+- Chaque appui sur BACK fait vibrer brièvement la montre. Elle ne crée plus de tours, donc plus d'alerte « circuit ».
+- Le repos se décompte. À zéro, la montre vibre et le chrono passe en rouge avec un « - » tant que tu n'as pas appuyé sur BACK.
+- Pendant la série, la charge et l'objectif sont sur une seule ligne. Aucun chrono, sauf pour le gainage.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
 - Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
 

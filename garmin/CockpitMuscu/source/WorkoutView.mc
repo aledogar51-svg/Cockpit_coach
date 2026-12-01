@@ -30,6 +30,7 @@ class WorkoutView extends WatchUi.View {
     var kg = 0.0;
     var setStart = 0;      // System.getTimer() au début de la série
     var restEnd = 0;       // System.getTimer() de fin du repos
+    var restBuzzed = false; // vibration de fin de repos déjà faite
     var results = [];      // [ [nom Strava, kg, reps], ... ] une ligne par série
     var lastKg = {};       // dernière charge saisie par exercice
     var session = null;
@@ -60,9 +61,9 @@ class WorkoutView extends WatchUi.View {
     }
 
     function onTick() as Void {
-        if (phase == PH_REST && System.getTimer() >= restEnd) {
+        if (phase == PH_REST && !restBuzzed && System.getTimer() >= restEnd) {
+            restBuzzed = true;
             buzz();
-            nextSet();
         }
         WatchUi.requestUpdate();
     }
@@ -79,9 +80,6 @@ class WorkoutView extends WatchUi.View {
     // START pendant la série : la série est finie, on passe à la saisie
     function finishSet() as Void {
         var e = ex();
-        if (session != null) {
-            session.addLap();
-        }
         if (e["t"] == 1) {
             reps = (System.getTimer() - setStart) / 1000;   // gainage : la durée tenue
         } else if (si > 0 && results.size() > 0 && (results[results.size() - 1] as Array)[0].equals(e["e"])) {
@@ -109,11 +107,15 @@ class WorkoutView extends WatchUi.View {
             }
         } else if (phase == PH_REST) {
             restEnd += d * 15000;   // +/- 15 s de repos
+            if (restEnd > System.getTimer()) {
+                restBuzzed = false;
+            }
         }
         WatchUi.requestUpdate();
     }
 
     function confirm() as Void {
+        tick();
         var e = ex();
         if (phase == PH_SET) {
             finishSet();
@@ -144,13 +146,11 @@ class WorkoutView extends WatchUi.View {
             return;
         }
         phase = PH_REST;
+        restBuzzed = false;
         restEnd = System.getTimer() + (e["rp"] as Number) * 1000;
     }
 
     function nextSet() as Void {
-        if (session != null) {
-            session.addLap();
-        }
         var e = ex();
         if (si < (e["s"] as Number) - 1) {
             si += 1;
@@ -169,6 +169,13 @@ class WorkoutView extends WatchUi.View {
             startSet();
         }
         WatchUi.requestUpdate();
+    }
+
+    // retour court quand on valide avec BACK
+    function tick() as Void {
+        if (Attention has :vibrate) {
+            Attention.vibrate([new Attention.VibeProfile(60, 80)]);
+        }
     }
 
     function buzz() as Void {
@@ -242,11 +249,19 @@ class WorkoutView extends WatchUi.View {
 
 
         if (phase == PH_REST) {
-            var left = (restEnd - System.getTimer()) / 1000;
+            var ms = restEnd - System.getTimer();
+            var over = ms < 0;
+            var secs = over ? (-ms) / 1000 : (ms + 999) / 1000;
             dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.27, Graphics.FONT_SMALL, "Repos", c);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.47, Graphics.FONT_NUMBER_HOT, fmtTime(left), c);
+            var t = fmtTime(secs);
+            dc.setColor(over ? Graphics.COLOR_RED : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.47, Graphics.FONT_NUMBER_HOT, t, c);
+            if (over) {
+                // le signe « - » devant le chrono, dans une police qui l'a sûrement
+                var tw = dc.getTextWidthInPixels(t, Graphics.FONT_NUMBER_HOT);
+                dc.drawText(w / 2 - tw / 2 - 14, h * 0.47, Graphics.FONT_LARGE, "-", c);
+            }
             // ce qui vient ensuite
             var nx = e;
             var ns = si + 1;
@@ -255,61 +270,49 @@ class WorkoutView extends WatchUi.View {
                 ns = 0;
             }
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.66, Graphics.FONT_XTINY, "Ensuite", c);
+            dc.drawText(w / 2, h * 0.67, Graphics.FONT_XTINY, "Ensuite", c);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.74, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
-            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : +/-15 s · BACK : go", c);
+            dc.drawText(w / 2, h * 0.75, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
             return;
         }
 
         // nom de l'exercice et série
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.24, Graphics.FONT_SMALL, e["n"].toString(), c);
+        dc.drawText(w / 2, h * 0.27, Graphics.FONT_SMALL, e["n"].toString(), c);
         dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.34, Graphics.FONT_TINY, "Série " + (si + 1).toString() + " / " + e["s"].toString(), c);
+        dc.drawText(w / 2, h * 0.38, Graphics.FONT_TINY, "Série " + (si + 1).toString() + " / " + e["s"].toString(), c);
 
         if (phase == PH_SET) {
-            // objectif de la série
+            // charge et objectif sur la même ligne : « 61,5 kg x 8-10 »
             var target = fmtKg(e["kg"]);
             var k = lastKg[e["e"]];
             if (k != null) {
                 target = fmtKg(k);
             }
+            var line = (target.equals("PDC") ? "PDC" : target + " kg") + "  x " + fmtRange(e);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.5, Graphics.FONT_LARGE, target.equals("PDC") ? "PDC" : target + " kg", c);
-            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.61, Graphics.FONT_SMALL, "x " + fmtRange(e), c);
-            var el = (System.getTimer() - setStart) / 1000;
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.74, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
-            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "BACK : fini · START : menu", c);
+            dc.drawText(w / 2, h * 0.56, Graphics.FONT_MEDIUM, line, c);
+            if (e["t"] == 1) {
+                // gainage : la durée tenue reste utile
+                var el = (System.getTimer() - setStart) / 1000;
+                dc.drawText(w / 2, h * 0.72, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
+            }
         } else {
             var isReps = phase == PH_REPS;
             var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : "Charge (kg)";
             var val = isReps ? reps.toString() : fmtKg(kg);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.46, Graphics.FONT_XTINY, label, c);
+            dc.drawText(w / 2, h * 0.5, Graphics.FONT_XTINY, label, c);
             dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.6, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
-            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, isReps ? "objectif " + fmtRange(e) : "pas de " + fmtKg(e["st"]) + " kg", c);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : ajuster · BACK : ok", c);
+            dc.drawText(w / 2, h * 0.64, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
+            if (isReps) {
+                dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(w / 2, h * 0.8, Graphics.FONT_XTINY, "objectif " + fmtRange(e), c);
+            }
         }
     }
 }
 
-// Commandes comme l'activité Musculation native :
-//   bouton BACK (tour) : étape suivante (série finie, valider, passer le repos)
-//   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
-//   bouton START : menu (pause)
-//   toucher l'écran ou glisser à droite : ne fait rien (pas d'action par erreur)
-// Commandes comme l'activité Musculation native :
-//   bouton BACK : étape suivante (série finie, valider, passer le repos)
-//   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
-//   bouton START : menu (pause)
-//   toucher l'écran ou glisser à droite : ne fait rien
 // Commandes comme l'activité Musculation native :
 //   BACK : étape suivante      glisser haut / bas : + / -      START : menu      toucher : rien
 // InputDelegate (et pas BehaviorDelegate) : on reçoit les boutons et les touchers bruts,

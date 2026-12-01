@@ -100,7 +100,7 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v6", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v7", c);
 
         var S = seance();
         if (S == null) {
@@ -123,8 +123,6 @@ class HomeView extends WatchUi.View {
                 dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(w / 2, h * 0.66, Graphics.FONT_XTINY, "prochaine du cycle", c);
             }
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.74, Graphics.FONT_XTINY, "START : go · glisse : séance", c);
         }
         if (status != null) {
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
