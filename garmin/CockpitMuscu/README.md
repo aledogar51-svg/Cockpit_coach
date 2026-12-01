@@ -25,7 +25,13 @@ Une application Connect IQ pour la Forerunner 165. Elle récupère la séance du
 2. L'écran d'accueil doit afficher « Séance C » (ou la prochaine du cycle) et « Plan du jj/mm à jour ».
 3. Pour simuler les boutons : **Entrée** correspond à START, **Échap** à BACK, et les **flèches** à HAUT et BAS.
 
-## Installer sur la montre
+## Installer sur la montre (sans câble, en bêta privée)
+
+1. Lance `Monkey C: Export Project`. Un fichier `CockpitMuscu.iq` est créé.
+2. Va sur https://apps.garmin.com/developer, puis **Upload an App** (ou **Upload New Version** sur la page de l'appli). Coche **Beta App**. Pour la confidentialité, réponds « No » : les données vont seulement vers ton propre script.
+3. Sur la page de l'appli, clique sur **Download**, puis synchronise la montre depuis Garmin Connect.
+
+## Installer sur la montre (par câble USB)
 
 1. Lance `Monkey C: Build for Device`, puis choisis **fr165**. Un fichier `CockpitMuscu.prg` est créé dans `bin/`.
 2. Branche la montre en USB et copie ce fichier dans le dossier `GARMIN/APPS` de la montre.
