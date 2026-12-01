@@ -180,7 +180,12 @@ function integrerFichiers_(data) {
     if (j.type === 'cockpit-muscu' && Array.isArray(j.workouts)) {
       data.exercises = Object.assign(data.exercises || {}, j.exercises || {});
       data.muscu = data.muscu || {};
-      j.workouts.forEach(w => { if (w && w.id && Array.isArray(w.sets)) { data.muscu[String(w.id)] = { date: w.date || null, sets: w.sets }; n++; } });
+      j.workouts.forEach(w => {
+        if (!w || !w.id || !Array.isArray(w.sets)) return;
+        const deja = data.muscu[String(w.id)];
+        if (deja && deja.src === 'montre') return;   // le détail de la montre fait foi
+        data.muscu[String(w.id)] = { date: w.date || null, sets: w.sets }; n++;
+      });
     } else if (j.type === 'cockpit-patch') {
       data.patches_en_attente = data.patches_en_attente || {};
       Object.keys(j.activities || {}).forEach(id => { data.patches_en_attente[id] = Object.assign(data.patches_en_attente[id] || {}, j.activities[id]); n++; });
@@ -193,6 +198,44 @@ function integrerFichiers_(data) {
     f.setTrashed(true);
   }
   appliquerPatchs_(data);
+  return n;
+}
+
+// Séances envoyées par la montre : on les rattache à l'activité Strava de musculation du même moment
+// (même jour, départ à moins de 30 min), avec le détail des séries et la lettre de la séance.
+function associerSeancesMontre_(data) {
+  const props = PropertiesService.getScriptProperties();
+  let file = [];
+  try { file = JSON.parse(props.getProperty('SEANCES_MONTRE') || '[]'); } catch (e) { return 0; }
+  if (!file.length) return 0;
+  const minutes = t => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  let n = 0;
+  const reste = [];
+  file.forEach(w => {
+    const mw = minutes(w.h);
+    let best = null, ecart = 1e9;
+    (data.activities || []).forEach(a => {
+      if (a.type !== 'WeightTraining' && a.type !== 'Workout') return;
+      if (String(a.start || '').slice(0, 10) !== w.d) return;
+      const ma = minutes(String(a.start).slice(11, 16));
+      const diff = mw == null || ma == null ? 0 : Math.abs(ma - mw);
+      if (diff <= 30 && diff < ecart) { best = a; ecart = diff; }
+    });
+    if (!best) { reste.push(w); return; }
+    // séries identiques à la suite regroupées : [exercice, kg, reps, nombre]
+    const sets = [];
+    w.x.forEach(r => {
+      const last = sets[sets.length - 1];
+      const kg = r[1] == null ? null : Math.round(r[1] * 10) / 10;
+      if (last && last[0] === r[0] && last[1] === kg && last[2] === r[2]) last[3]++;
+      else sets.push([r[0], kg, r[2], 1]);
+    });
+    data.muscu = data.muscu || {};
+    data.muscu[String(best.id)] = { date: w.d, sets: sets, src: 'montre' };
+    best.cockpit = w.s;
+    n++;
+  });
+  props.setProperty('SEANCES_MONTRE', JSON.stringify(reste));
   return n;
 }
 
@@ -307,6 +350,7 @@ function synchroniser(options) {
     data.activities = trier_([...index.values()]);
     let menage = false, analysees = 0, muscu = 0;
     try { muscu = integrerFichiers_(data) + appliquerPatchs_(data); } catch (e) { console.warn(e); }
+    try { muscu += associerSeancesMontre_(data); } catch (e) { console.warn(e); }
     let courses = 0;
     if (!depuisAppli) { try { courses = detailsCourses_(data, token, 2); } catch (e) { console.warn(e); } }
     try { menage = nettoyageQuotidien_(data, token); } catch (e) { console.warn(e); }
@@ -346,6 +390,24 @@ function doPost(e) {
     if (!plan || !plan.s || !plan.s.length) return json_({ error: 'Plan vide.' });
     PropertiesService.getScriptProperties().setProperty('PLAN_MONTRE', JSON.stringify(plan));
     return json_({ ok: true });
+  }
+  if (p.action === 'seance') {
+    // Séance envoyée par l'appli montre : { s: 'C', d: '2026-12-01', h: '12:09', x: [[exercice, kg, reps], ...] }
+    const w = JSON.parse((e.postData && e.postData.contents) || '{}');
+    if (!w || !w.s || !w.d || !Array.isArray(w.x) || !w.x.length) return json_({ error: 'Séance vide.' });
+    const props = PropertiesService.getScriptProperties();
+    let file = [];
+    try { file = JSON.parse(props.getProperty('SEANCES_MONTRE') || '[]'); } catch (err) { file = []; }
+    if (!file.some(f => f.s === w.s && f.d === w.d && f.h === w.h)) file.push({ s: w.s, d: w.d, h: w.h || '', x: w.x });
+    props.setProperty('SEANCES_MONTRE', JSON.stringify(file.slice(-8)));
+    let liees = 0;
+    try {
+      const lock = LockService.getScriptLock();
+      if (lock.tryLock(20000)) {
+        try { const data = lireDonnees_(); liees = associerSeancesMontre_(data); if (liees) ecrireDonnees_(data); } finally { lock.releaseLock(); }
+      }
+    } catch (err) { console.warn(err); }
+    return json_({ ok: true, liee: liees > 0 });
   }
   return json_({ error: 'Action inconnue.' });
 }

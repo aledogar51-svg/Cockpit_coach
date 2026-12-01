@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-01 · repos réglables';
+  const APP_VERSION = '2026-12-01 · séances de la montre';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -822,6 +822,9 @@
 
   // Séances de muscu avec détail, de la plus récente à la plus ancienne
   function muscuSessions() {
+    // les exercices enregistrés par la montre portent les noms du programme : on leur donne leurs muscles
+    DATA.exercises = DATA.exercises || {};
+    PROGRAMME.forEach((P) => P.exos.forEach((x) => { if (x.muscles && !DATA.exercises[x.e]) DATA.exercises[x.e] = x.muscles; }));
     const M = DATA.muscu || {}, byId = new Map(DATA.acts.map((a) => [String(a.id), a]));
     return Object.entries(M).map(([id, w]) => {
       const a = byId.get(id), date = a ? a.date : new Date((w.date || '1970-01-01') + 'T12:00:00');
@@ -835,7 +838,7 @@
         const est = e1rm(kg, r); if (est && (x.best == null || est > x.best.v)) x.best = { v: est, kg, r };
       });
       const list = [...exos.values()];
-      return { id, date, name: a ? a.name : 'Séance', dur: a ? a.sec : null, exos: list, sets: sum(list, (x) => x.sets), vol: sum(list, (x) => x.vol) };
+      return { id, date, name: a ? (a.cockpit ? 'Cockpit ' + a.cockpit : a.name) : 'Séance', dur: a ? a.sec : null, exos: list, sets: sum(list, (x) => x.sets), vol: sum(list, (x) => x.vol) };
     }).filter((x) => !isNaN(x.date)).sort((x, y) => y.date - x.date);
   }
 
@@ -1142,7 +1145,7 @@
     const seen = new Set(), list = [];
     // Seules les séances enregistrées depuis Garmin sous le nom « Cockpit A/B/C/D » comptent
     const identify = (name) => { const m = /cockpit\s*([abcd])\b/i.exec(name || '') || /\b([abcd])\s+cockpit/i.exec(name || ''); return m ? { id: m[1].toUpperCase(), how: 'nom' } : null; };
-    acts.forEach((a) => { const S = byId.get(String(a.id)); seen.add(String(a.id)); const r = identify(a.name, S); list.push({ date: a.date, r, S, name: a.name }); });
+    acts.forEach((a) => { const S = byId.get(String(a.id)); seen.add(String(a.id)); const r = a.cockpit ? { id: String(a.cockpit).toUpperCase(), how: 'montre' } : identify(a.name, S); list.push({ date: a.date, r, S, name: a.name }); });
     all.forEach((S) => { if (!seen.has(S.id)) list.push({ date: S.date, r: identify(S.name, S), S, name: S.name }); });
     list.sort((x, y) => y.date - x.date);
     const lastOf = {}; list.forEach((x) => { if (x.r && !lastOf[x.r.id]) lastOf[x.r.id] = x.date; });
@@ -1164,7 +1167,7 @@
       <div class="row"><span class="label">Mon roulement</span><span class="small">A → B → C → D</span></div>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">${PROGRAMME.map((x) => { const isN = x.id === R.next, isL = R.last && R.last.r.id === x.id; return `<div style="border-radius:12px;padding:10px 6px;text-align:center;background:${isN ? 'var(--muscu)' : '#1F2328'};color:${isN ? '#14101C' : 'inherit'};${isL ? 'outline:2px solid var(--muscu);outline-offset:-2px' : ''}"><div class="num" style="font-size:22px;font-weight:700">${x.id}</div><div style="font-size:10px;margin-top:2px;${isN ? 'font-weight:700' : 'color:var(--muted)'}">${isN ? 'à faire' : R.lastOf[x.id] ? R.lastOf[x.id].toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : 'pas encore'}</div></div>`; }).join('')}</div>
       <p style="margin:12px 0 0;font-size:14px;line-height:1.45">${R.last ? `Dernière : <b>séance ${R.last.r.id}</b> (${dd(R.last.date)}, ${agoTxt}).` : 'Aucune séance du programme reconnue pour l’instant.'} Prochaine : <b style="color:var(--muscu)">séance ${R.next}</b>${P ? ` · ${esc(P.titre.replace(/^Séance [A-D] · /, ''))}` : ''}.${R.reste.length > 1 && R.reste.length < 4 ? ` Pour finir le cycle : séances ${R.reste.join(', ')}.` : ''}${ago === 0 ? ' Laisse au moins un jour de repos avant.' : ''}</p>
-      <p class="small" style="margin:6px 0 0">Seules tes séances enregistrées « Cockpit A », « Cockpit B »… comptent.</p>
+      <p class="small" style="margin:6px 0 0">Comptent : les séances faites avec l'appli montre Cockpit Muscu, ou nommées « Cockpit A », « Cockpit B »…</p>
     </section>`;
   }
 

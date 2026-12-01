@@ -38,6 +38,7 @@ class WorkoutView extends WatchUi.View {
     var session = null;
     var timer;
     var dbg = "";          // diagnostic des boutons (temporaire)
+    var startHM = "";      // heure de début (pour retrouver l'activité sur Strava)
 
     function initialize(seance, homeView) {
         View.initialize();
@@ -52,6 +53,8 @@ class WorkoutView extends WatchUi.View {
             :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
         });
         session.start();
+        var t0 = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        startHM = t0.hour.format("%02d") + ":" + t0.min.format("%02d");
     }
 
     function onShow() as Void {
@@ -208,8 +211,9 @@ class WorkoutView extends WatchUi.View {
         if (save) {
             var t = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
             var day = t.year.toString() + "-" + (t.month as Number).format("%02d") + "-" + t.day.format("%02d");
-            // gardé pour l'envoi vers Cockpit (prochaine étape)
-            Application.Storage.setValue("lastResults", { "s" => S["id"], "d" => day, "x" => results });
+            // envoyée au script Cockpit, qui la rattache à l'activité Strava du même moment
+            queueSeance({ "s" => S["id"], "d" => day, "h" => startHM, "x" => results });
+            uploader().send();
             home.status = "Séance " + S["id"].toString() + " enregistrée";
         } else {
             home.status = "Séance abandonnée";

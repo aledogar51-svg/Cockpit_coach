@@ -28,6 +28,7 @@ class HomeView extends WatchUi.View {
         if (!fetched) {
             fetched = true;
             fetchPlan();
+            uploader().send();   // une séance restée en attente part au lancement
         }
     }
 
@@ -100,7 +101,7 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v9", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v10", c);
 
         var S = seance();
         if (S == null) {
@@ -124,9 +125,10 @@ class HomeView extends WatchUi.View {
                 dc.drawText(w / 2, h * 0.66, Graphics.FONT_XTINY, "prochaine du cycle", c);
             }
         }
-        if (status != null) {
+        var msg = $.gUploadStatus != null ? $.gUploadStatus : status;
+        if (msg != null) {
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.83, Graphics.FONT_XTINY, status, c);
+            dc.drawText(w / 2, h * 0.83, Graphics.FONT_XTINY, msg, c);
         }
     }
 }

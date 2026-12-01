@@ -61,6 +61,12 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
 - Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
 
-## Prochaine étape
+## Envoi de la séance à Cockpit
 
-Envoyer le détail des séries directement à Cockpit en fin de séance. On n'attendra plus la tâche de 12 h / 20 h.
+Quand tu choisis « Terminer et enregistrer », la montre envoie au script la séance (A, B, C ou D), la date, l'heure de début et toutes les séries.
+
+Le script la rattache à l'activité de musculation Strava du même jour, démarrée à moins de 30 minutes d'écart. Ce rattachement se fait à la réception, ou à la synchro suivante si Strava n'a pas encore l'activité.
+
+Garmin et Strava ignorent le nom choisi par l'appli : l'activité s'appelle « Entraînement aux poids… ». Cockpit la reconnaît quand même grâce à cet envoi.
+
+Sans téléphone à portée, la séance attend sur la montre et part au prochain lancement de l'appli. La tâche Strava de 12 h / 20 h n'écrase jamais des séries venues de la montre.
