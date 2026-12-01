@@ -39,13 +39,17 @@ Une application Connect IQ pour la Forerunner 165. Elle récupère la séance du
 
 ## Pendant la séance
 
-| Écran | START | HAUT / BAS | BACK |
+Les commandes sont les mêmes que pour l'activité Musculation native :
+
+| Écran | BACK (tour) | Glisser haut / bas | START |
 |---|---|---|---|
-| Accueil | commencer la séance affichée | changer de séance | quitter |
-| Série en cours | série finie | — | menu |
+| Accueil | quitter | changer de séance | commencer |
+| Série en cours | série finie | — | menu (pause) |
 | Répétitions | valider | +1 / −1 (gainage : ±5 s) | menu |
 | Charge | valider | ± le pas de l'exercice | menu |
 | Repos | passer le repos | +15 s / −15 s | menu |
+
+Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les boutons HAUT et BAS ajustent aussi les valeurs.
 
 - La montre vibre à la fin du repos et passe à la série suivante.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.

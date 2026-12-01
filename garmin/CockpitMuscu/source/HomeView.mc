@@ -123,7 +123,7 @@ class HomeView extends WatchUi.View {
                 dc.drawText(w / 2, h * 0.66, Graphics.FONT_XTINY, "prochaine du cycle", c);
             }
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.74, Graphics.FONT_XTINY, "START : commencer", c);
+            dc.drawText(w / 2, h * 0.74, Graphics.FONT_XTINY, "START : go · glisse : séance", c);
         }
         if (status != null) {
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
@@ -164,6 +164,24 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
 
     function onMenu() as Boolean {
         view.fetchPlan();
+        return true;
+    }
+
+    // glisser vers le haut / le bas : changer de séance
+    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        var d = evt.getDirection();
+        if (d == WatchUi.SWIPE_UP) {
+            view.move(1);
+            return true;
+        } else if (d == WatchUi.SWIPE_DOWN) {
+            view.move(-1);
+            return true;
+        }
+        return false;
+    }
+
+    // toucher l'écran ne lance pas la séance par erreur
+    function onTap(evt as WatchUi.ClickEvent) as Boolean {
         return true;
     }
 }

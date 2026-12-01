@@ -257,7 +257,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "HAUT/BAS : +/- 15 s   START : go", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : +/- 15 s   BACK : go", c);
             return;
         }
 
@@ -282,7 +282,7 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.74, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "START : série finie   BACK : menu", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "BACK : série finie   START : menu", c);
         } else {
             var isReps = phase == PH_REPS;
             var label = isReps ? (e["t"] == 1 ? "Durée tenue (s)" : "Répétitions") : "Charge (kg)";
@@ -293,11 +293,16 @@ class WorkoutView extends WatchUi.View {
             dc.drawText(w / 2, h * 0.6, isReps ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_LARGE, val, c);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, isReps ? "objectif " + fmtRange(e) : "pas de " + fmtKg(e["st"]) + " kg", c);
-            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "HAUT/BAS : ajuster   START : ok", c);
+            dc.drawText(w / 2, h * 0.85, Graphics.FONT_XTINY, "Glisse : ajuster   BACK : ok", c);
         }
     }
 }
 
+// Commandes comme l'activité Musculation native :
+//   bouton BACK (tour) : étape suivante (série finie, valider, passer le repos)
+//   glisser vers le haut / le bas (ou boutons HAUT / BAS) : ajuster la valeur
+//   bouton START : menu (pause)
+//   toucher l'écran ou glisser à droite : ne fait rien (pas d'action par erreur)
 class WorkoutDelegate extends WatchUi.BehaviorDelegate {
 
     var view;
@@ -307,24 +312,54 @@ class WorkoutDelegate extends WatchUi.BehaviorDelegate {
         view = v;
     }
 
+    function onKey(evt as WatchUi.KeyEvent) as Boolean {
+        var k = evt.getKey();
+        if (k == WatchUi.KEY_ESC || k == WatchUi.KEY_LAP) {
+            view.confirm();
+            return true;
+        }
+        if (k == WatchUi.KEY_ENTER || k == WatchUi.KEY_START) {
+            view.openMenu();
+            return true;
+        }
+        if (k == WatchUi.KEY_UP) {
+            view.adjust(1);
+            return true;
+        }
+        if (k == WatchUi.KEY_DOWN) {
+            view.adjust(-1);
+            return true;
+        }
+        return false;
+    }
+
+    function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
+        var d = evt.getDirection();
+        if (d == WatchUi.SWIPE_UP) {
+            view.adjust(1);
+        } else if (d == WatchUi.SWIPE_DOWN) {
+            view.adjust(-1);
+        }
+        return true;   // aucun glissement ne change d'écran
+    }
+
+    function onTap(evt as WatchUi.ClickEvent) as Boolean {
+        return true;
+    }
+
     function onSelect() as Boolean {
-        view.confirm();
+        return true;
+    }
+
+    function onBack() as Boolean {
         return true;
     }
 
     function onNextPage() as Boolean {
-        view.adjust(-1);
         return true;
     }
 
     function onPreviousPage() as Boolean {
-        view.adjust(1);
-        return true;
-    }
-
-    // BACK ne quitte jamais la séance par erreur : il ouvre le menu
-    function onBack() as Boolean {
-        view.openMenu();
         return true;
     }
 
