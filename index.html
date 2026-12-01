@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-01 · plan pour la montre';
+  const APP_VERSION = '2026-12-01 · repos réglables';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1039,15 +1039,31 @@
     'Push Up': 'Pompes', 'Arnold Press': 'Arnold press', 'Chin Up': 'Traction supination', 'Skull Crusher': 'Barre au front',
     'Dumbbell Biceps Curl': 'Curl haltères', 'Crunch': 'Crunch décliné', 'Side Hyperextension': 'Flexion latérale',
   };
+  // Temps de repos : réglable exercice par exercice dans la fiche (sinon valeur par défaut)
+  function defaultRest(x) {
+    if ((x.pdc && x.unit === 's') || /crunch|twist|plank|knee raise|woodchop|side hyper/i.test(x.e)) return 45;
+    if (/straight arm|pressdown|pushdown|reverse fly|rear delt|curl|raise|fly|flye|face pull|shrug|skull|push up/i.test(x.e)) return 75;
+    if (x.s >= 4 || /bench press|overhead press|pull up|chin up|row|pulldown|dip/i.test(x.e)) return 120;
+    return 75;
+  }
+  function restMap() { try { return JSON.parse(localStorage.getItem('cockpit.rest.v1') || '{}'); } catch (e) { return {}; } }
+  function restFor(pid, x) { const v = restMap()[pid + ':' + x.e]; return v ? v : defaultRest(x); }
+  function setRest(pid, x, v) {
+    const m = restMap(), k = pid + ':' + x.e;
+    v = Math.max(15, Math.min(600, v));
+    if (v === defaultRest(x)) delete m[k]; else m[k] = v;
+    localStorage.setItem('cockpit.rest.v1', JSON.stringify(m));
+    clearTimeout(setRest._t); setRest._t = setTimeout(pushWatchPlan, 1500);
+  }
+  function fmtRest(v) { return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); }
   function watchPlan() {
     const all = muscuSessions(), R = rotationInfo(all);
     const step = (x) => x.inc || (/smith/i.test(x.e) ? 2.5 : /dumbbell|arnold|hammer|lateral raise|shrug|side hyper/i.test(x.e) ? 2 : /cable|pulldown|pressdown|pushdown|row|fly|flye|face pull|woodchop|machine/i.test(x.e) ? 1 : 2.5);
-    const rest = (x) => (x.pdc && x.unit === 's') || /crunch|twist|plank|knee raise|woodchop|side hyper/i.test(x.e) ? 45 : x.s >= 4 || /bench press|overhead press|pull up|chin up|row|pulldown|dip/i.test(x.e) ? 120 : 75;
     return {
       v: 1, d: new Date().toISOString().slice(0, 10), next: R.next,
       s: PROGRAMME.map((P) => ({
         id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
-        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); return { n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: rest(x), t: x.unit === 's' ? 1 : 0 }; }),
+        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); return { n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0 }; }),
       })),
     };
   }
@@ -1079,6 +1095,7 @@
       <div class="row" style="align-items:baseline;margin-top:12px;gap:10px"><div id="sh-nom" style="font-size:18px;font-weight:700;line-height:1.25">${esc(nom)}</div><div class="num" style="font-size:16px;color:var(--muscu);white-space:nowrap">${x.s} × ${esc(pr.reps)}${x.unit === 's' ? ' s' : ''}</div></div>
       ${F ? `<div class="small" style="margin-top:4px">Muscles : ${esc(F.mus)}</div>` : ''}
       <div class="kgbox"><div style="font-size:22px" aria-hidden="true">🏋️</div><div style="min-width:0"><div class="small">Charge du jour</div><div class="num" style="font-size:17px;color:${pr.up ? '#7EE2A8' : 'var(--ink)'}">${charge}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${x.echauf && !F ? esc(x.echauf) + ' ' : ''}${esc(pr.why)}</div></div></div>
+      <div class="kgbox" style="justify-content:space-between"><div><div class="small">Repos après chaque série</div><div class="num" id="sh-rest" style="font-size:17px">${fmtRest(restFor(P.id, x))}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${restMap()[P.id + ':' + x.e] ? 'réglé par toi' : 'par défaut'} · envoyé à la montre</div></div><div style="display:flex;gap:8px"><button class="icon-btn" id="sh-rest-m" aria-label="Repos moins 15 secondes" style="width:44px;height:44px">−</button><button class="icon-btn" id="sh-rest-p" aria-label="Repos plus 15 secondes" style="width:44px;height:44px">+</button></div></div>
       ${F ? `<ul>${F.pts.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div style="margin-top:8px;font-size:14px;color:#FF8A75">✕ ${esc(F.err)}</div>` : ''}
       <div class="nav"><button class="icon-btn" id="sh-prev" aria-label="Exercice précédent">‹</button><div class="dots">${P.exos.map((_, k) => `<i class="${k === FICHE.i ? 'on' : ''}"></i>`).join('')}</div><button class="icon-btn" id="sh-next" aria-label="Exercice suivant">›</button></div>`;
   }
@@ -1087,6 +1104,9 @@
     qs('#sh-close').onclick = () => closeFiche();
     qs('#sh-prev').onclick = () => stepFiche(-1);
     qs('#sh-next').onclick = () => stepFiche(1);
+    const restBtn = (d) => () => { const P = PROGRAMME.find((p) => p.id === FICHE.pid), x = P.exos[FICHE.i]; setRest(P.id, x, restFor(P.id, x) + d); const y = qs('#sheet').scrollTop; drawFiche(); qs('#sheet').scrollTop = y; };
+    qs('#sh-rest-m').onclick = restBtn(-15);
+    qs('#sh-rest-p').onclick = restBtn(15);
   }
   function stepFiche(d) { const n = PROGRAMME.find((x) => x.id === FICHE.pid).exos.length; FICHE.i = (FICHE.i + d + n) % n; drawFiche(); }
   function openFiche(pid, i) {
