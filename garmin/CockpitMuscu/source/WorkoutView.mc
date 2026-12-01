@@ -116,12 +116,8 @@ class WorkoutView extends WatchUi.View {
             var whole = kg.toNumber();     // ,0 <-> ,5 sans toucher aux kilos
             var half = kg - whole >= 0.25;
             kg = half ? whole.toFloat() : whole + 0.5;
-        } else if (phase == PH_REST) {
-            restEnd += d * 15000;   // +/- 15 s de repos
-            if (restEnd > System.getTimer()) {
-                restBuzzed = false;
-            }
         }
+        // pendant le repos, glisser ne change rien : le temps de repos est celui du programme
         WatchUi.requestUpdate();
     }
 
@@ -366,11 +362,24 @@ class WorkoutView extends WatchUi.View {
             up = fmtKg(kg + 1);
             dn = kg - 1 >= 0 ? fmtKg(kg - 1) : "";
         } else {
+            // demi-kilo : les kilos restent fixes, seule la décimale tourne
             var whole = kg.toNumber();
-            var other = kg - whole >= 0.25 ? whole.toFloat() : whole + 0.5;
-            cur = fmtKg(kg);
-            up = fmtKg(other);
-            dn = fmtKg(other);
+            var half = kg - whole >= 0.25;
+            var a = whole.toString();
+            var b = half ? ",5" : ",0";
+            var o = half ? ",0" : ",5";
+            var wa = dc.getTextWidthInPixels(a, Graphics.FONT_NUMBER_THAI_HOT);
+            var wb = dc.getTextWidthInPixels(b, Graphics.FONT_LARGE);
+            var x0 = w / 2 - (wa + wb) / 2;
+            var l = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x0, h * 0.56, Graphics.FONT_NUMBER_THAI_HOT, a, l);
+            dc.setColor(0x4A5058, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x0 + wa, h * 0.56 + 14 - 70, Graphics.FONT_LARGE, o, l);
+            dc.drawText(x0 + wa, h * 0.56 + 14 + 70, Graphics.FONT_LARGE, o, l);
+            dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x0 + wa, h * 0.56 + 14, Graphics.FONT_LARGE, b, l);
+            return;
         }
         // roulette : valeur suivante en haut, valeur précédente en bas, en gris
         dc.setColor(0x4A5058, Graphics.COLOR_TRANSPARENT);
