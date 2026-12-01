@@ -3,11 +3,12 @@ import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.PersistedContent;
 import Toybox.WatchUi;
 
 class HomeView extends WatchUi.View {
 
-    var plan = null;          // Dictionary reçu du script : { next, d, s: [ { id, t, x: [...] } ] }
+    var plan as Dictionary or Null = null;   // Dictionary reçu du script : { next, d, s: [ { id, t, x: [...] } ] }
     var idx = 0;              // séance affichée
     var status = null;        // message en bas de l'écran
     var loading = false;
@@ -15,9 +16,10 @@ class HomeView extends WatchUi.View {
 
     function initialize() {
         View.initialize();
-        plan = Application.Storage.getValue("plan");
-        if (plan != null) {
-            idx = indexOf(plan["next"]);
+        var saved = Application.Storage.getValue("plan");
+        if (saved instanceof Dictionary) {
+            plan = saved;
+            idx = indexOf(saved["next"]);
         }
     }
 
@@ -29,10 +31,11 @@ class HomeView extends WatchUi.View {
     }
 
     function indexOf(id) as Number {
-        if (plan == null) {
+        var p = plan;
+        if (p == null) {
             return 0;
         }
-        var s = plan["s"] as Array;
+        var s = p["s"] as Array;
         for (var i = 0; i < s.size(); i++) {
             if ((s[i] as Dictionary)["id"].equals(id)) {
                 return i;
@@ -57,13 +60,14 @@ class HomeView extends WatchUi.View {
             method(:onPlan));
     }
 
-    function onPlan(code as Number, data) as Void {
+    function onPlan(code as Number, data as Dictionary or String or PersistedContent.Iterator or Null) as Void {
         loading = false;
         if (code == 200 && data instanceof Dictionary && data["s"] != null) {
             plan = data;
             Application.Storage.setValue("plan", data);
-            idx = indexOf(plan["next"]);
-            status = "Plan du " + plan["d"].toString().substring(8, 10) + "/" + plan["d"].toString().substring(5, 7) + " à jour";
+            idx = indexOf(data["next"]);
+            var d = data["d"] == null ? "" : data["d"].toString();
+            status = d.length() >= 10 ? "Plan du " + d.substring(8, 10) + "/" + d.substring(5, 7) + " à jour" : "Plan à jour";
         } else if (code == 200 && data instanceof Dictionary && data["error"] != null) {
             status = data["error"].toString();
         } else {
@@ -73,14 +77,16 @@ class HomeView extends WatchUi.View {
     }
 
     function seance() {
-        return plan == null ? null : (plan["s"] as Array)[idx];
+        var p = plan;
+        return p == null ? null : (p["s"] as Array)[idx];
     }
 
     function move(d as Number) as Void {
-        if (plan == null) {
+        var p = plan;
+        if (p == null) {
             return;
         }
-        var n = (plan["s"] as Array).size();
+        var n = (p["s"] as Array).size();
         idx = (idx + d + n) % n;
         WatchUi.requestUpdate();
     }
@@ -111,7 +117,8 @@ class HomeView extends WatchUi.View {
             }
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.64, Graphics.FONT_XTINY, x.size().toString() + " exercices · " + series.toString() + " séries", c);
-            if (S["id"].equals(plan["next"])) {
+            var p = plan;
+            if (p != null && S["id"].equals(p["next"])) {
                 dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(w / 2, h * 0.72, Graphics.FONT_XTINY, "prochaine du cycle", c);
             }
