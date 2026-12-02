@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-02 · historique pour la montre';
+  const APP_VERSION = '2026-12-02 · récap montre';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1071,6 +1071,14 @@
     const k = (v) => (v == null ? 'PDC' : fr1(v) + ' kg');
     return sameKg ? `${k(sets[0][0])} x ${sets.map((t) => t[1] + unit).join(' · ')}` : sets.map((t) => `${t[0] == null ? 'PDC' : fr1(t[0])}x${t[1]}${unit}`).join(' · ');
   }
+  // volume (kg × reps) et reps de la dernière fois sur cet exercice, pour le récap de la montre
+  function lastVolume(S, x) {
+    if (!S) return null;
+    const names = [x.e, ...(x.alt || [])], raw = ((DATA.muscu || {})[S.id] || {}).sets || [];
+    let v = 0, r = 0, n = 0;
+    raw.forEach(([e, kg, reps, k]) => { if (names.includes(e)) { k = k || 1; v += (+kg || 0) * (+reps || 0) * k; r += (+reps || 0) * k; n += k; } });
+    return n ? { v: Math.round(v), r } : null;
+  }
   function watchPlan() {
     const all = muscuSessions(), R = rotationInfo(all);
     const lastOfType = (id) => R.list.find((it) => it.r && it.r.id === id && it.S);
@@ -1080,7 +1088,8 @@
       s: PROGRAMME.map((P) => { const L = lastOfType(P.id); return {
         id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
         pd: L ? L.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null,
-        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); return { pv: lastSetsText(L && L.S, x), n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0 }; }),
+        pvt: L && L.S ? Math.round(L.S.vol) : null,
+        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); return { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0 }; }),
       }; }),
     };
   }

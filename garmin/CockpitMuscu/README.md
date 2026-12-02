@@ -76,6 +76,16 @@ La séance démarre sur l'écran 2. On passe d'un écran à l'autre en glissant 
 
 Les dessins (`resources/drawables/ex/`) sont générés par `tools/fiches/gen_watch_img.py`.
 
+## Récap de fin de séance
+
+Après « Terminer et enregistrer », un récap s'affiche sur fond clair. Tu passes d'un écran à l'autre en glissant, et BACK ramène à l'accueil.
+
+1. **Résumé** : durée, séries faites sur le total, volume, calories, FC moyenne et max, et l'état de l'envoi vers Cockpit.
+2. **Bilan** : nombre d'exercices où l'objectif est rempli, et écart de volume avec la dernière séance du même type (en tonnes et en %).
+3. **Détail**, 2 exercices par page. Pour chaque exercice :
+   - l'objectif : ✓ toutes les séries en haut de la fourchette, ~ toutes dans la fourchette, ✕ en dessous ;
+   - l'écart de volume avec la dernière fois. Pour les exercices au poids du corps, c'est l'écart de répétitions.
+
 ## Envoi de la séance à Cockpit
 
 Quand tu choisis « Terminer et enregistrer », la montre envoie au script la séance (A, B, C ou D), la date, l'heure de début et toutes les séries.

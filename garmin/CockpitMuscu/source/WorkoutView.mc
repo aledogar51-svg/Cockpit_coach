@@ -213,6 +213,12 @@ class WorkoutView extends WatchUi.View {
     // Fin de séance : enregistre (save = true) ou abandonne l'activité
     function finish(save as Boolean) as Void {
         timer.stop();
+        // chiffres de l'activité pour le récap, avant d'arrêter l'enregistrement
+        var info = Activity.getActivityInfo();
+        var cal = info != null ? info.calories : null;
+        var avgHr = info != null ? info.averageHeartRate : null;
+        var maxHr = info != null ? info.maxHeartRate : null;
+        var dur = (System.getTimer() - t0) / 1000;
         if (session != null) {
             if (session.isRecording()) {
                 session.stop();
@@ -231,6 +237,10 @@ class WorkoutView extends WatchUi.View {
             queueSeance({ "s" => S["id"], "d" => day, "h" => startHM, "x" => results });
             uploader().send();
             home.status = "Séance " + S["id"].toString() + " enregistrée";
+            // le récap remplace l'écran de séance : BACK ramènera à l'accueil
+            var sv = new SummaryView(S, results, dur, cal, avgHr, maxHr);
+            WatchUi.switchToView(sv, new SummaryDelegate(sv), WatchUi.SLIDE_LEFT);
+            return;
         } else {
             home.status = "Séance abandonnée";
         }
