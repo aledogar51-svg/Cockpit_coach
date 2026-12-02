@@ -556,8 +556,8 @@ class WorkoutView extends WatchUi.View {
         var pv = e["pv"];
         fitTextF(dc, h * 0.68, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE, small);
         // tes séries du jour sur cet exercice, au même format : « 24 kg x 12 · 12 · 10 »
-        var kgs = [];
-        var rs = [];
+        var kgs = [] as Array;
+        var rs = [] as Array;
         for (var i = 0; i < results.size(); i++) {
             var r = results[i] as Array;
             if (r[0].equals(e["e"])) {
