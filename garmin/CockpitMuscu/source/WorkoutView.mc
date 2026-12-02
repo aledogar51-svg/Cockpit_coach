@@ -10,6 +10,7 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.Timer;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 // Étapes d'une série
@@ -39,6 +40,10 @@ class WorkoutView extends WatchUi.View {
     var timer;
     var dbg = "";          // diagnostic des boutons (temporaire)
     var startHM = "";      // heure de début (pour retrouver l'activité sur Strava)
+    var page = 1;          // écran affiché : 0 heure et FC, 1 série, 2 progression, 3 dessin et comparaison
+    var t0 = 0;            // System.getTimer() au lancement de la séance
+    var img = null;        // dessin de l'exercice affiché (chargé à la demande)
+    var imgE = "";
 
     function initialize(seance, homeView) {
         View.initialize();
@@ -53,8 +58,9 @@ class WorkoutView extends WatchUi.View {
             :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
         });
         session.start();
-        var t0 = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        startHM = t0.hour.format("%02d") + ":" + t0.min.format("%02d");
+        t0 = System.getTimer();
+        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        startHM = g.hour.format("%02d") + ":" + g.min.format("%02d");
     }
 
     function onShow() as Void {
@@ -95,11 +101,21 @@ class WorkoutView extends WatchUi.View {
         }
         var k = lastKg[e["e"]];
         kg = k != null ? k : (e["kg"] == null ? 0.0 : e["kg"].toFloat());
-        phase = PH_REPS;
+        phase = PH_REPS;   // la saisie s'affiche toujours en plein écran ; on revient ensuite sur l'écran choisi
         // le repos démarre tout de suite, pendant la saisie des répétitions et de la charge
         restOn = true;
         restBuzzed = false;
         restEnd = System.getTimer() + (e["rp"] as Number) * 1000;
+    }
+
+    function isEdit() as Boolean {
+        return phase == PH_REPS || phase == PH_KG || phase == PH_KGD;
+    }
+
+    // changer d'écran (glisser ou HAUT / BAS), sauf pendant la saisie
+    function turnPage(d as Number) as Void {
+        page = (page + d + 4) % 4;
+        WatchUi.requestUpdate();
     }
 
     function adjust(d as Number) as Void {
@@ -245,6 +261,26 @@ class WorkoutView extends WatchUi.View {
 
     // ---------- affichage ----------
     function onUpdate(dc as Graphics.Dc) as Void {
+        if (!isEdit() && page != 1) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.clear();
+            if (page == 0) {
+                drawClock(dc);
+            } else if (page == 2) {
+                drawProgress(dc);
+            } else {
+                drawExercise(dc);
+            }
+            drawDots(dc);
+            return;
+        }
+        drawMain(dc);
+        if (!isEdit()) {
+            drawDots(dc);
+        }
+    }
+
+    function drawMain(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
@@ -293,7 +329,7 @@ class WorkoutView extends WatchUi.View {
 
         // nom de l'exercice et série
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.27, Graphics.FONT_SMALL, e["n"].toString(), c);
+        fitText(dc, h * 0.27, e["n"].toString(), Graphics.COLOR_WHITE);
         dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.38, Graphics.FONT_TINY, "Série " + (si + 1).toString() + " / " + e["s"].toString(), c);
 
@@ -331,6 +367,181 @@ class WorkoutView extends WatchUi.View {
         var l = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.drawText(x0, y, Graphics.FONT_NUMBER_THAI_HOT, a, l);
         dc.drawText(x0 + wa, y + 14, Graphics.FONT_LARGE, b, l);
+    }
+
+    // ---------- écrans de données ----------
+
+    // texte centré sur une ligne, réduit (puis coupé sur deux lignes) pour tenir dans le cercle
+    function fitText(dc as Graphics.Dc, y, txt as String, color) as Void {
+        var w = dc.getWidth();
+        var r = w / 2;
+        var dy = y - r;
+        if (dy < 0) {
+            dy = -dy;
+        }
+        var avail = ((dy < r ? 2 * Math.sqrt(r * r - dy * dy) : w * 0.5) * 0.86).toNumber();
+        var area = new WatchUi.TextArea({
+            :text => txt,
+            :color => color,
+            :font => [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY],
+            :justification => Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
+            :locX => r - avail / 2,
+            :locY => (y - 26).toNumber(),
+            :width => avail,
+            :height => 52
+        });
+        area.draw(dc);
+    }
+
+    // points sur le bord droit : quel écran est affiché
+    function drawDots(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        for (var i = 0; i < 4; i++) {
+            var y = h / 2 - 27 + i * 18;
+            dc.setColor(i == page ? ACCENT : 0x3A4047, Graphics.COLOR_TRANSPARENT);
+            if (i == page) {
+                dc.fillRoundedRectangle(w - 16, y - 7, 7, 14, 3);
+            } else {
+                dc.fillCircle(w - 12, y, 3);
+            }
+        }
+    }
+
+    function hrNow() {
+        var info = Activity.getActivityInfo();
+        return info != null ? info.currentHeartRate : null;
+    }
+
+    // écran 1 : heure, fréquence cardiaque et zone
+    function drawClock(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var ct = System.getClockTime();
+        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.14, Graphics.FONT_XTINY, S["id"].toString() + " · " + (ei + 1).toString() + "/" + exos.size().toString(), c);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.33, Graphics.FONT_NUMBER_HOT, ct.hour.format("%02d") + ":" + ct.min.format("%02d"), c);
+        var hr = hrNow();
+        dc.setColor(0xFF6B4A, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w * 0.3, h * 0.56, Graphics.FONT_SMALL, "FC", c);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2 + 10, h * 0.56, Graphics.FONT_NUMBER_MEDIUM, hr == null ? "--" : hr.toString(), c);
+        // zone cardiaque à partir des zones du profil Garmin
+        var zones = null;
+        try {
+            zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+        } catch (ex) {
+            zones = null;
+        }
+        var cols = [0x9AA3AB, 0x5DA9FF, 0x7EE2A8, 0xFFB020, 0xFF6B4A];
+        var bx = w * 0.2;
+        var bw = w * 0.6 / 5;
+        for (var i = 0; i < 5; i++) {
+            dc.setColor(cols[i], Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(bx + i * bw + 1, h * 0.7, bw - 2, 8);
+        }
+        if (hr != null && zones != null && zones.size() >= 6) {
+            var z = 1;
+            for (var k = 1; k <= 4; k++) {
+                if (hr >= zones[k]) {
+                    z = k + 1;
+                }
+            }
+            var lo = zones[z - 1];
+            var hi = zones[z];
+            var f = hi > lo ? (hr - lo).toFloat() / (hi - lo) : 0.5;
+            f = f < 0 ? 0 : (f > 1 ? 1 : f);
+            var mx = bx + (z - 1) * bw + f * bw;
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[mx - 7, h * 0.7 - 12], [mx + 7, h * 0.7 - 12], [mx, h * 0.7 - 2]]);
+            dc.setColor(cols[z - 1], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.8, Graphics.FONT_TINY, "zone " + z.toString(), c);
+        }
+    }
+
+    // écran 3 : progression de la séance
+    function drawProgress(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var total = 0;
+        for (var i = 0; i < exos.size(); i++) {
+            total += (exos[i] as Dictionary)["s"] as Number;
+        }
+        var done = results.size();
+        var vol = 0.0;
+        for (var j = 0; j < results.size(); j++) {
+            var r = results[j] as Array;
+            if (r[1] != null) {
+                vol += (r[1] as Float) * (r[2] as Number);
+            }
+        }
+        var el = (System.getTimer() - t0) / 1000;
+        // fin estimée : rythme de la séance jusqu'ici (ou 2 min 30 par série au début)
+        var perSet = done > 0 ? el / done : 150;
+        var left = (total - done) * perSet;
+        var ct = System.getClockTime();
+        var endMin = ct.hour * 60 + ct.min + left / 60;
+        var endTxt = ((endMin / 60) % 24).toString() + ":" + (endMin % 60).format("%02d");
+
+        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.14, Graphics.FONT_XTINY, "Progression", c);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.29, Graphics.FONT_NUMBER_MEDIUM, done.toString() + "/" + total.toString(), c);
+        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.39, Graphics.FONT_XTINY, "séries", c);
+        dc.setColor(0x2A2D33, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(w * 0.2, h * 0.45, w * 0.6, 10, 5);
+        if (total > 0 && done > 0) {
+            dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(w * 0.2, h * 0.45, w * 0.6 * done / total, 10, 5);
+        }
+        var labels = ["Exercice", "Volume", "Durée", "Fin estimée"];
+        var vals = [(ei + 1).toString() + " / " + exos.size().toString(), fmtKg(vol / 1000) + " t", fmtTime(el / 60) + " h", endTxt];
+        for (var k = 0; k < 4; k++) {
+            var y = h * (0.56 + k * 0.08);
+            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w * 0.5 - 8, y, Graphics.FONT_TINY, labels[k], Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setColor(k == 3 ? GOOD : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w * 0.5 + 8, y, Graphics.FONT_TINY, vals[k], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    // écran 4 : dessin de l'exercice et comparaison avec la dernière séance du même type
+    function drawExercise(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var e = ex();
+        fitText(dc, h * 0.13, e["n"].toString(), Graphics.COLOR_WHITE);
+        if (!imgE.equals(e["e"].toString())) {
+            imgE = e["e"].toString();
+            img = null;
+            var id = imageFor(imgE);
+            if (id != null) {
+                img = WatchUi.loadResource(id);
+            }
+        }
+        if (img != null) {
+            var bm = img as WatchUi.BitmapResource;
+            dc.drawBitmap((w - bm.getWidth()) / 2, h * 0.2, bm);
+        }
+        var pd = S["pd"];
+        fitText(dc, h * 0.62, pd == null ? "Pas encore de séance " + S["id"].toString() : "Dernière " + S["id"].toString() + " (" + pd.toString() + ")", MUTED);
+        var pv = e["pv"];
+        fitText(dc, h * 0.71, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE);
+        // tes séries du jour sur cet exercice
+        var today = "";
+        for (var i = 0; i < results.size(); i++) {
+            var r = results[i] as Array;
+            if (r[0].equals(e["e"])) {
+                today += (today.equals("") ? "" : " · ") + (r[1] == null ? "PDC" : fmtKg(r[1])) + "x" + r[2].toString();
+            }
+        }
+        if (!today.equals("")) {
+            fitText(dc, h * 0.8, "aujourd'hui " + today, GOOD);
+        }
     }
 
     // chrono de repos (déjà lancé), en petit en haut des écrans de saisie
@@ -428,11 +639,19 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             return true;
         }
         if (k == WatchUi.KEY_UP) {
-            view.adjust(1);
+            if (view.isEdit()) {
+                view.adjust(1);
+            } else {
+                view.turnPage(-1);
+            }
             return true;
         }
         if (k == WatchUi.KEY_DOWN) {
-            view.adjust(-1);
+            if (view.isEdit()) {
+                view.adjust(-1);
+            } else {
+                view.turnPage(1);
+            }
             return true;
         }
         if (k == WatchUi.KEY_MENU) {
@@ -447,6 +666,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     var lastDrag = -10000;
 
     function onDrag(evt as WatchUi.DragEvent) as Boolean {
+        if (!view.isEdit()) {
+            return false;   // hors saisie, le glissement sert à changer d'écran
+        }
         var y = evt.getCoordinates()[1];
         var t = evt.getType();
         if (t == WatchUi.DRAG_TYPE_START) {
@@ -475,17 +697,16 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
 
     function onSwipe(evt as WatchUi.SwipeEvent) as Boolean {
         var d = evt.getDirection();
-        trace("swipe " + d.toString());
-        if (System.getTimer() - lastDrag < 600) {
-            return true;   // déjà compté pendant le glissement
+        if (view.isEdit()) {
+            return true;   // en saisie, c'est onDrag qui ajuste la valeur
         }
         // testé sur la fr165 : doigt vers le haut = SWIPE_DOWN (2), doigt vers le bas = SWIPE_UP (0)
         if (d == WatchUi.SWIPE_DOWN) {
-            view.adjust(1);
+            view.turnPage(1);
         } else if (d == WatchUi.SWIPE_UP) {
-            view.adjust(-1);
+            view.turnPage(-1);
         }
-        return true;    // aucun glissement ne change d'écran
+        return true;
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {

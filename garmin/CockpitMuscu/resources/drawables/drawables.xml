@@ -1,3 +1,38 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+    <bitmap id="ex_arnold_press" filename="ex/arnold_press.png" dithering="none"/>
+    <bitmap id="ex_bench_press" filename="ex/bench_press.png" dithering="none"/>
+    <bitmap id="ex_chin_up" filename="ex/chin_up.png" dithering="none"/>
+    <bitmap id="ex_db_bench_press" filename="ex/db_bench_press.png" dithering="none"/>
+    <bitmap id="ex_db_curl" filename="ex/db_curl.png" dithering="none"/>
+    <bitmap id="ex_decline_crunch" filename="ex/decline_crunch.png" dithering="none"/>
+    <bitmap id="ex_dips" filename="ex/dips.png" dithering="none"/>
+    <bitmap id="ex_face_pull" filename="ex/face_pull.png" dithering="none"/>
+    <bitmap id="ex_hammer_curl" filename="ex/hammer_curl.png" dithering="none"/>
+    <bitmap id="ex_incline_db_press" filename="ex/incline_db_press.png" dithering="none"/>
+    <bitmap id="ex_incline_press" filename="ex/incline_press.png" dithering="none"/>
+    <bitmap id="ex_lat_pulldown" filename="ex/lat_pulldown.png" dithering="none"/>
+    <bitmap id="ex_lateral_raise" filename="ex/lateral_raise.png" dithering="none"/>
+    <bitmap id="ex_low_cable_fly" filename="ex/low_cable_fly.png" dithering="none"/>
+    <bitmap id="ex_machine_one_arm_row" filename="ex/machine_one_arm_row.png" dithering="none"/>
+    <bitmap id="ex_machine_rear_delt_fly" filename="ex/machine_rear_delt_fly.png" dithering="none"/>
+    <bitmap id="ex_one_arm_db_row" filename="ex/one_arm_db_row.png" dithering="none"/>
+    <bitmap id="ex_plank" filename="ex/plank.png" dithering="none"/>
+    <bitmap id="ex_preacher_curl" filename="ex/preacher_curl.png" dithering="none"/>
+    <bitmap id="ex_pull_up" filename="ex/pull_up.png" dithering="none"/>
+    <bitmap id="ex_push_up" filename="ex/push_up.png" dithering="none"/>
+    <bitmap id="ex_rear_delt_cross" filename="ex/rear_delt_cross.png" dithering="none"/>
+    <bitmap id="ex_reverse_curl_standing" filename="ex/reverse_curl_standing.png" dithering="none"/>
+    <bitmap id="ex_roman_chair_knee_raise" filename="ex/roman_chair_knee_raise.png" dithering="none"/>
+    <bitmap id="ex_russian_twist" filename="ex/russian_twist.png" dithering="none"/>
+    <bitmap id="ex_seated_cable_row" filename="ex/seated_cable_row.png" dithering="none"/>
+    <bitmap id="ex_shrug" filename="ex/shrug.png" dithering="none"/>
+    <bitmap id="ex_side_bend_hyperext" filename="ex/side_bend_hyperext.png" dithering="none"/>
+    <bitmap id="ex_side_plank" filename="ex/side_plank.png" dithering="none"/>
+    <bitmap id="ex_skull_crusher" filename="ex/skull_crusher.png" dithering="none"/>
+    <bitmap id="ex_smith_shoulder_press" filename="ex/smith_shoulder_press.png" dithering="none"/>
+    <bitmap id="ex_straight_arm_pulldown" filename="ex/straight_arm_pulldown.png" dithering="none"/>
+    <bitmap id="ex_triceps_pushdown" filename="ex/triceps_pushdown.png" dithering="none"/>
+    <bitmap id="ex_wide_lat_pulldown" filename="ex/wide_lat_pulldown.png" dithering="none"/>
+    <bitmap id="ex_woodchop" filename="ex/woodchop.png" dithering="none"/>
 </drawables>

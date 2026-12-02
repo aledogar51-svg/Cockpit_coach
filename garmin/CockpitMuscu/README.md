@@ -61,6 +61,17 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
 - Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
 
+## Les 4 écrans pendant la séance
+
+La séance démarre sur l'écran 2. On passe d'un écran à l'autre en glissant le doigt (ou avec HAUT / BAS), sauf pendant la saisie des répétitions et de la charge : là, le glissement ajuste la valeur. BACK fonctionne depuis n'importe quel écran.
+
+1. **Heure et cardio** : l'heure, la fréquence cardiaque et la zone, calculée à partir des zones de ton profil Garmin.
+2. **Série** : l'exercice, la série, la charge et l'objectif. Pendant le repos, le décompte s'affiche ici.
+3. **Progression** : les séries faites sur le total, l'exercice en cours, le volume, la durée et l'heure de fin estimée.
+4. **Dessin et comparaison** : le dessin de l'exercice, ce que tu as fait la dernière fois sur la même séance (fourni par Cockpit) et tes séries du jour. Les textes trop longs sont réduits ou passent sur deux lignes.
+
+Les dessins (`resources/drawables/ex/`) sont générés par `tools/fiches/gen_watch_img.py`.
+
 ## Envoi de la séance à Cockpit
 
 Quand tu choisis « Terminer et enregistrer », la montre envoie au script la séance (A, B, C ou D), la date, l'heure de début et toutes les séries.
