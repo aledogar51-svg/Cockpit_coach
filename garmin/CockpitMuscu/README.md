@@ -61,6 +61,10 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
 - Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
 
+## Version
+
+La version est affichée à l'accueil (« COCKPIT MUSCU · v1.1 »). Elle augmente de 0,1 à chaque mise à jour : 1.2, 1.3…
+
 ## Les 4 écrans pendant la séance
 
 La séance démarre sur l'écran 2. On passe d'un écran à l'autre en glissant le doigt (ou avec HAUT / BAS), sauf pendant la saisie des répétitions et de la charge : là, le glissement ajuste la valeur. BACK fonctionne depuis n'importe quel écran.
