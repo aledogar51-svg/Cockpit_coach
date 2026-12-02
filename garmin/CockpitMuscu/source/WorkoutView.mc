@@ -479,9 +479,28 @@ class WorkoutView extends WatchUi.View {
             }
         }
         var el = (System.getTimer() - t0) / 1000;
-        // fin estimée : rythme de la séance jusqu'ici (ou 2 min 30 par série au début)
-        var perSet = done > 0 ? el / done : 150;
-        var left = (total - done) * perSet;
+        // fin estimée : 35 s par série, 2 min de repos entre deux séries, 4 min entre deux exercices
+        var e0 = exos[ei] as Dictionary;
+        var inSet = phase == PH_SET;
+        var rc = (e0["s"] as Number) - si - (inSet ? 0 : 1);   // séries restantes de l'exercice en cours
+        if (rc < 0) {
+            rc = 0;
+        }
+        var left = rc * 35 + (rc > 1 ? (rc - 1) * 120 : 0);
+        var sinceSet = inSet ? 0 : (System.getTimer() - (restEnd - (e0["rp"] as Number) * 1000)) / 1000;
+        if (!inSet && rc > 0) {
+            var r0 = 120 - sinceSet;          // fin du repos en cours
+            left += r0 > 0 ? r0 : 0;
+        }
+        for (var n = ei + 1; n < exos.size(); n++) {
+            var sn = (exos[n] as Dictionary)["s"] as Number;
+            var trans = 240;
+            if (n == ei + 1 && rc == 0 && !inSet) {
+                trans = 240 - sinceSet;       // changement d'exercice déjà entamé
+                trans = trans > 0 ? trans : 0;
+            }
+            left += trans + sn * 35 + (sn - 1) * 120;
+        }
         var ct = System.getClockTime();
         var endMin = ct.hour * 60 + ct.min + left / 60;
         var endTxt = ((endMin / 60) % 24).toString() + ":" + (endMin % 60).format("%02d");

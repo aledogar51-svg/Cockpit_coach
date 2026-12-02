@@ -67,7 +67,7 @@ La séance démarre sur l'écran 2. On passe d'un écran à l'autre en glissant 
 
 1. **Heure et cardio** : l'heure, la fréquence cardiaque et la zone, calculée à partir des zones de ton profil Garmin.
 2. **Série** : l'exercice, la série, la charge et l'objectif. Pendant le repos, le décompte s'affiche ici.
-3. **Progression** : les séries faites sur le total, l'exercice en cours, le volume, la durée et l'heure de fin estimée.
+3. **Progression** : les séries faites sur le total, l'exercice en cours, le volume, la durée et l'heure de fin estimée (35 s par série, 2 min de repos entre séries, 4 min entre exercices).
 4. **Dessin et comparaison** : le dessin de l'exercice, ce que tu as fait la dernière fois sur la même séance (fourni par Cockpit) et tes séries du jour. Les textes trop longs sont réduits ou passent sur deux lignes.
 
 Les dessins (`resources/drawables/ex/`) sont générés par `tools/fiches/gen_watch_img.py`.
