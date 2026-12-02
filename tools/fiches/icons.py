@@ -30,7 +30,7 @@ EQUIP = {
     'bench_press': 'barre', 'incline_press': 'smith', 'low_cable_fly': 'poignee', 'smith_shoulder_press': 'smith', 'machine_one_arm_row': 'machine',
     'triceps_pushdown': 'barre_poulie', 'dips': 'pdc', 'plank': 'pdc', 'russian_twist': 'pdc',
     'wide_lat_pulldown': 'barre_tirage', 'one_arm_db_row': 'halteres', 'machine_rear_delt_fly': 'machine', 'face_pull': 'corde',
-    'lateral_raise': 'halteres', 'shrug': 'barre', 'hammer_curl': 'halteres', 'side_plank': 'pdc',
+    'lateral_raise': 'halteres', 'shrug': 'barre', 'ez_curl_21': 'ez', 'hammer_curl': 'halteres', 'side_plank': 'pdc',
     'db_bench_press': 'halteres', 'incline_db_press': 'halteres', 'push_up': 'pdc', 'arnold_press': 'halteres', 'chin_up': 'pdc',
     'skull_crusher': 'ez', 'db_curl': 'halteres', 'decline_crunch': 'pdc', 'decline_twist_crunch': 'pdc',
 }
@@ -116,6 +116,7 @@ MUSCLES = {
     'face_pull': (['delt_r', 'traps'], []),
     'lateral_raise': (['delt_f', 'delt_r'], ['traps']),
     'shrug': (['traps'], ['forearms']),
+    'ez_curl_21': (['biceps'], ['forearms']),
     'hammer_curl': (['biceps', 'forearms'], []),
     'side_plank': (['obliques'], ['abs']),
     'db_bench_press': (['pecs'], ['delt_f', 'triceps']),

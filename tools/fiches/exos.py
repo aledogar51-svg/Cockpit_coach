@@ -236,6 +236,17 @@ def hammer_curl():
 
 
 @ex
+def ez_curl_21():
+    s = floor()
+    a = Pose((112, 88), torso=-90, ua=92, fa=90, foot=(106, 159), foot2=(122, 159), kb=-1)
+    m = Pose((112, 88), torso=-90, ua=92, fa=8, foot=(106, 159), foot2=(122, 159), kb=-1)
+    b = Pose((112, 88), torso=-90, ua=92, fa=-62, foot=(106, 159), foot2=(122, 159), kb=-1)
+    bar = lambda h, c: f'<circle cx="{h[0]:.1f}" cy="{h[1]:.1f}" r="7" fill="none" stroke="{c}" stroke-width="4"/>'
+    return svg(s + body(a, True) + bar(a.ha, EQ2) + body(m, True) + bar(m.ha, EQ2) + body(b, hi=('ua',)) + bar(b.ha, EQ)
+               + arrow((140, 134), (150, 100), -14) + arrow((154, 92), (138, 52), -14))
+
+
+@ex
 def side_plank():
     s = floor()
     sh, hip = (70, 128), (115, 138)

@@ -7,6 +7,7 @@
     <bitmap id="ex_db_curl" filename="ex/db_curl.png" dithering="none"/>
     <bitmap id="ex_decline_crunch" filename="ex/decline_crunch.png" dithering="none"/>
     <bitmap id="ex_dips" filename="ex/dips.png" dithering="none"/>
+    <bitmap id="ex_ez_curl_21" filename="ex/ez_curl_21.png" dithering="none"/>
     <bitmap id="ex_face_pull" filename="ex/face_pull.png" dithering="none"/>
     <bitmap id="ex_hammer_curl" filename="ex/hammer_curl.png" dithering="none"/>
     <bitmap id="ex_incline_db_press" filename="ex/incline_db_press.png" dithering="none"/>

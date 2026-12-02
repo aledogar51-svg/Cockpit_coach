@@ -27,6 +27,7 @@ function imageFor(e) {
     if (e.equals("Face Pull")) { return Rez.Drawables.ex_face_pull; }
     if (e.equals("Lateral Raise")) { return Rez.Drawables.ex_lateral_raise; }
     if (e.equals("Dumbbell Shrug")) { return Rez.Drawables.ex_shrug; }
+    if (e.equals("21s Bicep Curl")) { return Rez.Drawables.ex_ez_curl_21; }
     if (e.equals("Hammer Curl")) { return Rez.Drawables.ex_hammer_curl; }
     if (e.equals("Side Plank")) { return Rez.Drawables.ex_side_plank; }
     if (e.equals("Dumbbell Bench Press")) { return Rez.Drawables.ex_db_bench_press; }

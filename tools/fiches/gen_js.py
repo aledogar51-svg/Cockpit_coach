@@ -17,7 +17,7 @@ exos.body = anim_body
 E_OF = {
     'A': ['Pull Up', 'Lat Pulldown', 'Seated Cable Row', 'Straight Arm Pulldown', 'Cable Rear Delt Reverse Fly', 'Ez Bar Preacher Curl', 'Reverse Wrist Curl', 'Hanging Knee Raise', 'Cable Woodchop'],
     'B': ['Bench Press', 'Smith Machine Incline Bench Press', 'Flye', 'Smith Machine Overhead Press', 'Machine Single Arm Seated Row', 'Triceps Pressdown', 'Chest Dip', 'Plank', 'Russian Twist'],
-    'C': ['Wide Grip Lat Pulldown', 'One Arm Dumbbell Row', 'Machine Reverse Fly', 'Face Pull', 'Lateral Raise', 'Dumbbell Shrug', 'Hammer Curl', 'Side Plank'],
+    'C': ['Wide Grip Lat Pulldown', 'One Arm Dumbbell Row', 'Machine Reverse Fly', 'Face Pull', 'Lateral Raise', 'Dumbbell Shrug', '21s Bicep Curl', 'Hammer Curl', 'Side Plank'],
     'D': ['Dumbbell Bench Press', 'Incline Dumbbell Bench Press', 'Push Up', 'Arnold Press', 'Chin Up', 'Skull Crusher', 'Dumbbell Biceps Curl', 'Crunch', 'Side Hyperextension'],
 }
 out = {}
