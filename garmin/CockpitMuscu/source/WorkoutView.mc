@@ -548,13 +548,13 @@ class WorkoutView extends WatchUi.View {
         }
         if (img != null) {
             var bm = img as WatchUi.BitmapResource;
-            dc.drawBitmap((w - bm.getWidth()) / 2, h * 0.2, bm);
+            dc.drawBitmap((w - bm.getWidth()) / 2, h * 0.19, bm);
         }
         var pd = S["pd"];
         var small = [Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        fitTextF(dc, h * 0.6, pd == null ? "Pas encore de séance " + S["id"].toString() : "Dernière " + S["id"].toString() + " (" + pd.toString() + ")", MUTED, small);
+        fitTextF(dc, h * 0.56, pd == null ? "Pas encore de séance " + S["id"].toString() : "Dernière " + S["id"].toString() + " (" + pd.toString() + ")", MUTED, small);
         var pv = e["pv"];
-        fitTextF(dc, h * 0.68, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE, small);
+        fitTextF(dc, h * 0.645, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE, small);
         // tes séries du jour sur cet exercice, au même format : « 24 kg x 12 · 12 · 10 »
         var kgs = [] as Array;
         var rs = [] as Array;
@@ -582,8 +582,8 @@ class WorkoutView extends WatchUi.View {
                 txt = (kgs[0] == null ? "PDC" : fmtKg(kgs[0]) + " kg") + " x " + txt;
             }
             dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, "aujourd'hui", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            fitTextF(dc, h * 0.83, txt, GOOD, small);
+            dc.drawText(w / 2, h * 0.73, Graphics.FONT_XTINY, "aujourd'hui", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            fitTextF(dc, h * 0.81, txt, GOOD, small);
         }
     }
 

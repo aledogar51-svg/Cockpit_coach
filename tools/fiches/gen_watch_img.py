@@ -17,11 +17,11 @@ fix = lambda s: (s.replace('#252A31', '#FFFFFF').replace('#C9CED6', '#5A616B').r
                  .replace('#B7BEC8', '#3A4047').replace('#7C4DFF', '#B58CFF').replace('#FF6B4A', '#FFFFFF').replace('fill="#fff"', 'fill="#000"'))
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-    pg = b.new_page(viewport={'width': 216, 'height': 153})
+    pg = b.new_page(viewport={'width': 180, 'height': 127})
     for name, f in pairs:
-        svg = fix(exos.EX[f]()).replace('<svg ', '<svg width="216" height="153" ')
+        svg = fix(exos.EX[f]()).replace('<svg ', '<svg width="180" height="127" ')
         pg.set_content(f'<html><body style="margin:0;background:#000">{svg}</body></html>')
-        pg.screenshot(path=f'{OUT}/resources/drawables/ex/{f}.png', clip={'x': 0, 'y': 0, 'width': 216, 'height': 153})
+        pg.screenshot(path=f'{OUT}/resources/drawables/ex/{f}.png', clip={'x': 0, 'y': 0, 'width': 180, 'height': 127})
     b.close()
 xml = ['<drawables>', '    <bitmap id="LauncherIcon" filename="launcher_icon.png"/>']
 xml += [f'    <bitmap id="ex_{f}" filename="ex/{f}.png" dithering="none"/>' for f in sorted({f for _, f in pairs})]
