@@ -373,6 +373,10 @@ class WorkoutView extends WatchUi.View {
 
     // texte centré sur une ligne, réduit (puis coupé sur deux lignes) pour tenir dans le cercle
     function fitText(dc as Graphics.Dc, y, txt as String, color) as Void {
+        fitTextF(dc, y, txt, color, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
+    }
+
+    function fitTextF(dc as Graphics.Dc, y, txt as String, color, fonts as Array) as Void {
         var w = dc.getWidth();
         var r = w / 2;
         var dy = y - r;
@@ -383,7 +387,7 @@ class WorkoutView extends WatchUi.View {
         var area = new WatchUi.TextArea({
             :text => txt,
             :color => color,
-            :font => [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY],
+            :font => fonts,
             :justification => Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
             :locX => r - avail / 2,
             :locY => (y - 26).toNumber(),
@@ -508,23 +512,23 @@ class WorkoutView extends WatchUi.View {
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.14, Graphics.FONT_XTINY, "Progression", c);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.29, Graphics.FONT_NUMBER_MEDIUM, done.toString() + "/" + total.toString(), c);
+        dc.drawText(w / 2, h * 0.27, Graphics.FONT_LARGE, done.toString() + " / " + total.toString(), c);
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.39, Graphics.FONT_XTINY, "séries", c);
+        dc.drawText(w / 2, h * 0.37, Graphics.FONT_XTINY, "séries", c);
         dc.setColor(0x2A2D33, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(w * 0.2, h * 0.45, w * 0.6, 10, 5);
         if (total > 0 && done > 0) {
             dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(w * 0.2, h * 0.45, w * 0.6 * done / total, 10, 5);
         }
-        var labels = ["Exercice", "Volume", "Durée", "Fin estimée"];
+        var labels = ["Exercice", "Volume", "Durée", "Fin vers"];
         var vals = [(ei + 1).toString() + " / " + exos.size().toString(), fmtKg(vol / 1000) + " t", fmtTime(el / 60) + " h", endTxt];
         for (var k = 0; k < 4; k++) {
-            var y = h * (0.56 + k * 0.08);
+            var y = h * (0.55 + k * 0.075);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w * 0.5 - 8, y, Graphics.FONT_TINY, labels[k], Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(w * 0.52 - 8, y, Graphics.FONT_XTINY, labels[k], Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(k == 3 ? GOOD : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w * 0.5 + 8, y, Graphics.FONT_TINY, vals[k], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(w * 0.52 + 8, y, Graphics.FONT_TINY, vals[k], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -547,19 +551,39 @@ class WorkoutView extends WatchUi.View {
             dc.drawBitmap((w - bm.getWidth()) / 2, h * 0.2, bm);
         }
         var pd = S["pd"];
-        fitText(dc, h * 0.62, pd == null ? "Pas encore de séance " + S["id"].toString() : "Dernière " + S["id"].toString() + " (" + pd.toString() + ")", MUTED);
+        var small = [Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        fitTextF(dc, h * 0.6, pd == null ? "Pas encore de séance " + S["id"].toString() : "Dernière " + S["id"].toString() + " (" + pd.toString() + ")", MUTED, small);
         var pv = e["pv"];
-        fitText(dc, h * 0.71, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE);
-        // tes séries du jour sur cet exercice
-        var today = "";
+        fitTextF(dc, h * 0.68, pv == null ? "-" : pv.toString(), Graphics.COLOR_WHITE, small);
+        // tes séries du jour sur cet exercice, au même format : « 24 kg x 12 · 12 · 10 »
+        var kgs = [];
+        var rs = [];
         for (var i = 0; i < results.size(); i++) {
             var r = results[i] as Array;
             if (r[0].equals(e["e"])) {
-                today += (today.equals("") ? "" : " · ") + (r[1] == null ? "PDC" : fmtKg(r[1])) + "x" + r[2].toString();
+                kgs.add(r[1]);
+                rs.add(r[2]);
             }
         }
-        if (!today.equals("")) {
-            fitText(dc, h * 0.8, "aujourd'hui " + today, GOOD);
+        if (rs.size() > 0) {
+            var same = true;
+            for (var j = 1; j < kgs.size(); j++) {
+                if (kgs[j] != kgs[0]) {
+                    same = false;
+                }
+            }
+            var unit = e["t"] == 1 ? " s" : "";
+            var txt = "";
+            for (var k = 0; k < rs.size(); k++) {
+                var part = same ? rs[k].toString() + unit : (kgs[k] == null ? "PDC" : fmtKg(kgs[k])) + "x" + rs[k].toString() + unit;
+                txt += (k == 0 ? "" : " · ") + part;
+            }
+            if (same) {
+                txt = (kgs[0] == null ? "PDC" : fmtKg(kgs[0]) + " kg") + " x " + txt;
+            }
+            dc.setColor(GOOD, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.76, Graphics.FONT_XTINY, "aujourd'hui", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            fitTextF(dc, h * 0.83, txt, GOOD, small);
         }
     }
 
