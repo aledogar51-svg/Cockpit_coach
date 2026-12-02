@@ -160,20 +160,22 @@ class SummaryView extends WatchUi.View {
         for (var i = 0; i < exos.size(); i++) {
             total += (exos[i] as Dictionary)["s"] as Number;
         }
-        pair(dc, w, h * 0.48, "Séries", results.size().toString() + " / " + total.toString());
-        pair(dc, w, h * 0.57, "Volume", fmtKg(vol / 1000) + " t");
-        pair(dc, w, h * 0.66, "Calories", cal == null ? "--" : cal.toString());
-        pair(dc, w, h * 0.75, "FC moy / max", (avgHr == null ? "--" : avgHr.toString()) + " / " + (maxHr == null ? "--" : maxHr.toString()));
+        pair(dc, w, h * 0.46, "Séries", results.size().toString() + " / " + total.toString());
+        pair(dc, w, h * 0.54, "Volume", fmtKg(vol / 1000) + " t");
+        pair(dc, w, h * 0.62, "Calories", cal == null ? "--" : cal.toString());
+        pair(dc, w, h * 0.70, "FC moy/max", (avgHr == null ? "--" : avgHr.toString()) + " / " + (maxHr == null ? "--" : maxHr.toString()));
         var msg = $.gUploadStatus;
         if (msg != null) {
-            line(dc, h * 0.86, msg, msg.find("envoyée") != null ? SUM_GREEN : SUM_ORANGE, [Graphics.FONT_XTINY]);
+            var ok = msg.find("envoyée") != null;
+            var short = ok ? "Envoyée à Cockpit" : (msg.find("Envoi de") != null ? "Envoi..." : "Envoi en attente");
+            line(dc, h * 0.81, short, ok ? SUM_GREEN : SUM_ORANGE, [Graphics.FONT_XTINY]);
         }
     }
 
     function drawBilan(dc as Graphics.Dc, w, h) as Void {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var pd = S["pd"];
-        line(dc, h * 0.15, pd == null ? "Première séance " + S["id"].toString() : "vs dernière " + S["id"].toString() + " (" + pd.toString() + ")", SUM_MUTED, [Graphics.FONT_XTINY]);
+        line(dc, h * 0.17, pd == null ? "Première " + S["id"].toString() : "vs " + S["id"].toString() + " du " + pd.toString(), SUM_MUTED, [Graphics.FONT_XTINY]);
         dc.setColor(SUM_INK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h * 0.27, Graphics.FONT_TINY, "Objectif rempli", c);
         var nb = (S["x"] as Array).size();
@@ -186,13 +188,13 @@ class SummaryView extends WatchUi.View {
         var pvt = S["pvt"];
         if (pvt == null || pvt == 0) {
             dc.drawText(w / 2, h * 0.70, Graphics.FONT_LARGE, fmtKg(vol / 1000) + " t", c);
-            line(dc, h * 0.81, "pas de séance à comparer", SUM_MUTED, [Graphics.FONT_XTINY]);
+            line(dc, h * 0.80, "rien à comparer", SUM_MUTED, [Graphics.FONT_XTINY]);
         } else {
             var d = vol - (pvt as Number);
             var pct = Math.round(d * 100 / (pvt as Number)).toNumber();
             dc.setColor(d >= 0 ? SUM_GREEN : SUM_RED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.70, Graphics.FONT_LARGE, (d >= 0 ? "+" : "-") + fmtKg((d >= 0 ? d : -d) / 1000) + " t", c);
-            line(dc, h * 0.81, fmtKg(vol / 1000) + " t · " + fmtKg((pvt as Number) / 1000.0) + " t le " + pd.toString() + " · " + signed(pct) + " %", SUM_MUTED, [Graphics.FONT_XTINY]);
+            line(dc, h * 0.80, signed(pct) + " % (" + fmtKg((pvt as Number) / 1000.0) + " t)", SUM_MUTED, [Graphics.FONT_XTINY]);
         }
     }
 
@@ -203,7 +205,7 @@ class SummaryView extends WatchUi.View {
         line(dc, h * 0.14, "Détail · " + (first + 1).toString() + (last > first + 1 ? "-" + last.toString() : "") + " / " + rows.size().toString(), SUM_MUTED, [Graphics.FONT_XTINY]);
         for (var i = first; i < last; i++) {
             var row = rows[i] as Dictionary;
-            var y = h * (i == first ? 0.36 : 0.66);
+            var y = h * (i == first ? 0.34 : 0.67);
             var st = row["st"] as Number;
             var col = st == 2 ? SUM_GREEN : (st == 1 ? SUM_ORANGE : SUM_RED);
             // pastille : ✓ atteint, ~ dans la fourchette, ✕ sous l'objectif (dessinée, pas de police)
