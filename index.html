@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · mon niveau';
+  const APP_VERSION = '2026-12-03 · mon niveau (curseurs)';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1359,9 +1359,11 @@
     const muscles = Object.entries(M).map(([m, xs]) => ({ m, xs: xs.sort((a, b) => b.s - a.s), s: xs.reduce((t, x) => t + x.s, 0) / xs.length })).sort((a, b) => b.s - a.s);
     return { bw, ex: out, muscles };
   }
+  // position du curseur : chaque niveau occupe un cinquième de la barre (bornes du score : 0, 30, 50, 70, 90, 100)
+  function nivPos(s) { const B = [0, 30, 50, 70, 90, 100], i = nivLevel(s); return 20 * i + 20 * Math.min(1, Math.max(0, (s - B[i]) / (B[i + 1] - B[i]))); }
   function nivScale(s, h) {
     const i = nivLevel(s);
-    return `<div style="display:flex;gap:3px;margin-top:7px;position:relative">${LV_COL.map((c, k) => `<i style="flex:1;height:${h}px;border-radius:${h / 2}px;background:${c};opacity:${k <= i ? 1 : 0.3}"></i>`).join('')}<span style="position:absolute;top:-5px;left:calc(${s.toFixed(1)}% - 2px);width:4px;height:${h + 10}px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #171A1E"></span></div>`;
+    return `<div style="display:flex;gap:3px;margin-top:7px;position:relative">${LV_COL.map((c, k) => `<i style="flex:1;height:${h}px;border-radius:${h / 2}px;background:${c};opacity:${k <= i ? 1 : 0.3}"></i>`).join('')}<span style="position:absolute;top:-5px;left:calc(${nivPos(s).toFixed(1)}% - 2px);width:4px;height:${h + 10}px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #171A1E"></span></div>`;
   }
   function viewNiveau(all, now) {
     const D = nivData(all, now), A = window.ANATOMY;
