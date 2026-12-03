@@ -436,3 +436,12 @@ def inverted_row():
     a = Pose((168, 124), torso=-165, hand=(138, 66), foot=(228, 158), kb=1, eb=1)
     b = Pose((165, 108), torso=-155, hand=(138, 64), foot=(228, 158), kb=1, eb=-1)
     return svg(s + body(a, True) + body(b, hi=('torso', 'ua')) + arrow((152, 132), (152, 104), 0, True))
+
+
+@ex
+def pike_push_up():
+    # pompe piquée (ici pieds sur un banc) : bassin haut, la tête descend vers le sol devant les mains
+    s = floor() + bench(192, 234, 124)
+    a = Pose((150, 70), torso=112, hand=(112, 158), foot=(212, 122), kb=-1)
+    b = Pose((146, 82), torso=118, hand=(112, 158), foot=(212, 122), kb=-1, eb=1)
+    return svg(s + body(a, True) + body(b, hi=('ua',)) + arrow((84, 112), (84, 146), 0, True))

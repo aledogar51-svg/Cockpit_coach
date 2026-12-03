@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · rowing inversé';
+  const APP_VERSION = '2026-12-03 · pompes piquées';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -798,7 +798,7 @@
     'Bench Press': 'Développé couché', 'Dumbbell Bench Press': 'Développé couché aux haltères', 'Incline Barbell Bench Press': 'Développé incliné à la barre',
     'Smith Machine Incline Bench Press': 'Développé incliné à la Smith machine', 'Close Grip Dumbbell Chest Press': 'Développé serré aux haltères',
     'Machine Chest Press': 'Développé pectoraux à la machine', 'Machine Isolateral Chest Press': 'Développé pectoraux isolatéral à la machine',
-    'Machine Chest Fly': 'Écarté à la machine', 'Inverted Row': 'Rowing inversé', 'Low Cable Fly Crossovers': 'Écarté à la poulie basse', 'Cable Crossover': 'Écarté croisé à la poulie', 'Chest Dip': 'Dips pour pectoraux',
+    'Machine Chest Fly': 'Écarté à la machine', 'Pike Push Up': 'Pompes piquées', 'Low Cable Fly Crossovers': 'Écarté à la poulie basse', 'Cable Crossover': 'Écarté croisé à la poulie', 'Chest Dip': 'Dips pour pectoraux',
     'Seated Cable Row': 'Rowing assis à la poulie', 'Barbell Row': 'Rowing à la barre', 'Close Grip Cable Lat Pulldown': 'Tirage vertical prise serrée à la poulie',
     'Lat Pulldown': 'Tirage vertical', 'Straight Arm Pulldown': 'Tirage bras tendus à la poulie', 'Pull Up': 'Traction', 'Pull-Up': 'Traction',
     '21s Bicep Curl': 'Curl biceps 21', 'Ez Bar Preacher Curl': 'Curl pupitre à la barre EZ', 'Cable Biceps Curl': 'Curl biceps à la poulie', 'Barbell Biceps Curl': 'Curl biceps à la barre',
@@ -917,10 +917,10 @@
 ,
     { id: 'C', titre: 'Séance C · Dos, épaules, trapèzes', sous: 'Tirage + épaules · haltères, barre, poulies', exos: [
       { e: 'Wide Grip Lat Pulldown', alt: ['Wide Grip Cable Lat Pulldown', 'Wide-Grip Lat Pulldown', 'Lat Pulldown'], label: 'Tirage vertical prise large', s: 3, r: [8, 10], muscles: ['Lats', 'Biceps'], depart: 'Nouveau : commence vers 59 kg (tu fais 66 kg en prise neutre).', departKg: 59 },
-      { e: 'Inverted Row', alt: ['Smith Machine Inverted Row', 'Bodyweight Row', 'Australian Pull Up', 'Australian Pull-Up', 'Inverted Rows', 'TRX Row', 'Suspended Row'], label: 'Rowing inversé à la Smith (poids du corps)', s: 3, r: [8, 12], pdc: true, muscles: ['Lats', 'Trapezius', 'Biceps'], depart: 'Nouveau : barre de la Smith à hauteur de hanches, corps gainé, talons au sol. Plus les pieds sont loin, plus c’est dur.' },
       { e: 'One Arm Dumbbell Row', alt: ['Single Arm Dumbbell Row', 'One-Arm Dumbbell Row', 'Dumbbell Row', 'Bent Over Dumbbell Row'], label: 'Rowing haltère un bras', s: 3, r: [10, 12], inc: 2, unite: 'par bras', muscles: ['Lats', 'Biceps', 'Trapezius'], depart: 'Nouveau : genou et main sur le banc, commence vers 22 kg.', departKg: 22 },
       { e: 'Machine Reverse Fly', alt: ['Reverse Pec Deck', 'Reverse Pec Deck Fly', 'Machine Rear Delt Fly', 'Rear Delt Machine Fly', 'Rear Delt Fly Machine', 'Reverse Machine Fly', 'Pec Deck Rear Delt Fly', 'Rear Delt Fly'], label: 'Rear delt fly à la machine', s: 4, r: [12, 15], muscles: ['Shoulders', 'Trapezius'], depart: 'Assis face au dossier, bras tendus ouverts en T : 52 kg le 02/12.', departKg: 52 },
       { e: 'Face Pull', alt: ['Cable Face Pull', 'Rope Face Pull'], label: 'Face pull à la corde', s: 3, r: [12, 15], muscles: ['Shoulders', 'Trapezius'], depart: 'Nouveau : poulie à hauteur du visage, coudes hauts, commence vers 18 kg.', departKg: 18 },
+      { e: 'Pike Push Up', alt: ['Pike Push-Up', 'Pike Pushup', 'Pike Push Ups', 'Decline Pike Push Up', 'Feet Elevated Pike Push Up'], label: 'Pompes piquées (poids du corps)', s: 3, r: [8, 12], pdc: true, muscles: ['Shoulders', 'Triceps'], depart: 'Nouveau : bassin haut, la tête descend vers le sol devant les mains. Trop facile : pieds sur un banc.' },
       { e: 'Lateral Raise', alt: ['Dumbbell Lateral Raise', 'Standing Dumbbell Lateral Raise'], label: 'Élévation latérale', s: 3, r: [12, 15], inc: 2, unite: 'par haltère', muscles: ['Shoulders'], depuis: '2026-12-03', depart: 'Repart à 6 kg par haltère (8 kg trop lourd pour l\u2019instant).', departKg: 6 },
       { e: 'Dumbbell Shrug', alt: ['Shrug', 'Barbell Shrug'], label: 'Shrug aux haltères', s: 3, r: [12, 15], inc: 2, unite: 'par haltère', muscles: ['Trapezius'], depart: 'Nouveau : épaules vers les oreilles, sans rouler, commence vers 24 kg par haltère.', departKg: 24 },
       { e: '21s Bicep Curl', alt: ['21s Biceps Curl', '21s', 'Bicep 21s', 'Biceps 21s', 'Ez Bar 21s', 'EZ Bar 21s Curl', 'Barbell 21s', '21 Curls'], label: 'Curl 21 à la barre EZ (debout)', s: 3, r: [21, 21], muscles: ['Biceps'], depart: 'Nouveau : debout à la barre EZ, 7 bas + 7 haut + 7 complètes, commence à 20 kg.', departKg: 20 },
@@ -1041,7 +1041,7 @@
 
   // ---------- Plan pour l'appli montre (Connect IQ « Cockpit Muscu ») ----------
   const WATCH_NAME = {
-    'Machine Isolateral Chest Press': 'Presse convergente', 'Machine Chest Fly': 'Pec fly', 'Inverted Row': 'Rowing inversé',
+    'Machine Isolateral Chest Press': 'Presse convergente', 'Machine Chest Fly': 'Pec fly', 'Pike Push Up': 'Pompes piquées',
     'Pull Up': 'Tractions', 'Lat Pulldown': 'Tirage vertical', 'Seated Cable Row': 'Rowing assis', 'Straight Arm Pulldown': 'Tirage bras tendus',
     'Cable Rear Delt Reverse Fly': 'Extension croisée', 'Ez Bar Preacher Curl': 'Curl pupitre EZ', 'Reverse Wrist Curl': 'Curl prise inversée',
     'Hanging Knee Raise': 'Chaise romaine', 'Cable Woodchop': 'Bûcheron poulie', 'Bench Press': 'Développé couché',
@@ -1331,7 +1331,7 @@
     'Incline Dumbbell Bench Press': [.15, .25, .4, .55, .75], 'Arnold Press': [.1, .18, .28, .4, .52], 'Skull Crusher': [.2, .35, .5, .7, .9],
     'Dumbbell Biceps Curl': [.08, .15, .25, .35, .45], 'Machine Isolateral Chest Press': [.25, .4, .55, .75, .95], 'Machine Chest Fly': [.2, .35, .55, .8, 1.05],
   };
-  const NIV_REPS = { 'Inverted Row': [3, 8, 14, 20, 28], 'Pull Up': [1, 4, 10, 16, 24], 'Chin Up': [1, 5, 11, 17, 25], 'Chest Dip': [2, 8, 15, 25, 35], 'Push Up': [8, 18, 30, 45, 60] };
+  const NIV_REPS = { 'Pike Push Up': [2, 6, 12, 18, 25], 'Pull Up': [1, 4, 10, 16, 24], 'Chin Up': [1, 5, 11, 17, 25], 'Chest Dip': [2, 8, 15, 25, 35], 'Push Up': [8, 18, 30, 45, 60] };
   let MU_NIV_OPEN = null;
   function getPdc() { try { const v = +localStorage.getItem('cockpit.pdc.v1'); if (v > 30) return v; } catch (e) { /* */ } return (DATA && DATA.athlete && +DATA.athlete.weight_kg) || 80; }
   function setPdc(v) { try { localStorage.setItem('cockpit.pdc.v1', String(v)); } catch (e) { /* */ } }

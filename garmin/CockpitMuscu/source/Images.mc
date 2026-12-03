@@ -23,10 +23,10 @@ function imageFor(e) {
     if (e.equals("Plank")) { return Rez.Drawables.ex_plank; }
     if (e.equals("Russian Twist")) { return Rez.Drawables.ex_russian_twist; }
     if (e.equals("Wide Grip Lat Pulldown")) { return Rez.Drawables.ex_wide_lat_pulldown; }
-    if (e.equals("Inverted Row")) { return Rez.Drawables.ex_inverted_row; }
     if (e.equals("One Arm Dumbbell Row")) { return Rez.Drawables.ex_one_arm_db_row; }
     if (e.equals("Machine Reverse Fly")) { return Rez.Drawables.ex_machine_rear_delt_fly; }
     if (e.equals("Face Pull")) { return Rez.Drawables.ex_face_pull; }
+    if (e.equals("Pike Push Up")) { return Rez.Drawables.ex_pike_push_up; }
     if (e.equals("Lateral Raise")) { return Rez.Drawables.ex_lateral_raise; }
     if (e.equals("Dumbbell Shrug")) { return Rez.Drawables.ex_shrug; }
     if (e.equals("21s Bicep Curl")) { return Rez.Drawables.ex_ez_curl_21; }
