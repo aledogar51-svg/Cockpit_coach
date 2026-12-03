@@ -101,7 +101,7 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v1.5", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v1.6", c);
 
         var S = seance();
         if (S == null) {

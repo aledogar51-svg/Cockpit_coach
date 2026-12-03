@@ -19,6 +19,7 @@ const PH_REPS = 1;   // saisie des répétitions (ou des secondes)
 const PH_KG = 2;     // saisie de la charge : kilos entiers (pas de 1)
 const PH_REST = 3;   // repos
 const PH_KGD = 4;    // saisie de la charge : demi-kilo (,0 ou ,5)
+const SUM_ORANGE_W = 0xFFA040;   // exercice sauté
 
 class WorkoutView extends WatchUi.View {
 
@@ -35,6 +36,8 @@ class WorkoutView extends WatchUi.View {
     var restBuzzed = false; // vibration de fin de repos déjà faite
     var restOn = false;    // le repos tourne (il démarre dès la fin de la série)
     var results = [];      // [ [nom Strava, kg, reps], ... ] une ligne par série
+    var resEi = [];        // exercice de chaque ligne de results
+    var setsDone = [];     // séries faites par exercice (un exercice sauté garde ses séries restantes pour plus tard)
     var lastKg = {};       // dernière charge saisie par exercice
     var session = null;
     var timer;
@@ -50,6 +53,9 @@ class WorkoutView extends WatchUi.View {
         S = seance;
         home = homeView;
         exos = S["x"] as Array;
+        for (var i = 0; i < exos.size(); i++) {
+            setsDone.add(0);
+        }
         timer = new Timer.Timer();
         startSet();
         session = ActivityRecording.createSession({
@@ -170,26 +176,54 @@ class WorkoutView extends WatchUi.View {
     function saveSet() as Void {
         var e = ex();
         results.add([e["e"], kg > 0 ? kg : null, reps]);
+        resEi.add(ei);
+        setsDone[ei] = (setsDone[ei] as Number) + 1;
         if (kg > 0) {
             lastKg[e["e"]] = kg;
         }
-        var last = ei == exos.size() - 1 && si == (e["s"] as Number) - 1;
-        if (last) {
-            finish(true);
+        if (pendingCount() == 0) {
+            finish(true);      // tout est fait, y compris les exercices sautés
             return;
         }
         phase = PH_REST;   // le repos tourne déjà depuis la fin de la série
     }
 
     function nextSet() as Void {
-        var e = ex();
-        if (si < (e["s"] as Number) - 1) {
-            si += 1;
-        } else if (ei < exos.size() - 1) {
-            ei += 1;
-            si = 0;
+        if (!isPending(ei)) {
+            // exercice fini : le prochain pas encore fait, sinon on revient aux exercices sautés
+            var n = upcoming();
+            if (n >= 0) {
+                ei = n;
+            }
         }
+        si = setsDone[ei] as Number;
         startSet();
+    }
+
+    // il reste des séries à faire sur cet exercice
+    function isPending(i as Number) as Boolean {
+        return (setsDone[i] as Number) < ((exos[i] as Dictionary)["s"] as Number);
+    }
+
+    function pendingCount() as Number {
+        var n = 0;
+        for (var i = 0; i < exos.size(); i++) {
+            if (isPending(i)) {
+                n += 1;
+            }
+        }
+        return n;
+    }
+
+    // prochain exercice à faire après l'exercice en cours (puis, en repartant du début, les exercices sautés) ; -1 s'il n'y en a pas
+    function upcoming() as Number {
+        for (var k = 1; k < exos.size(); k++) {
+            var i = (ei + k) % exos.size();
+            if (isPending(i)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // START > Retour en arrière : annule la dernière étape (BACK appuyé par erreur)
@@ -209,29 +243,30 @@ class WorkoutView extends WatchUi.View {
             // on reprend la saisie de la série qui vient d'être enregistrée
             var r = results[results.size() - 1] as Array;
             results = results.slice(0, results.size() - 1);
+            resEi = resEi.slice(0, resEi.size() - 1);
+            setsDone[ei] = (setsDone[ei] as Number) - 1;
             reps = r[2] as Number;
             kg = r[1] == null ? 0.0 : (r[1] as Numeric).toFloat();
             phase = PH_REPS;
         } else if (results.size() > 0) {
             // série lancée par erreur : retour au repos de la série d'avant (le chrono de repos n'a pas bougé)
-            if (si > 0) {
-                si -= 1;
-            } else if (ei > 0) {
-                ei -= 1;
-                si = ((exos[ei] as Dictionary)["s"] as Number) - 1;
-            }
+            ei = resEi[resEi.size() - 1] as Number;
+            si = (setsDone[ei] as Number) - 1;
             phase = PH_REST;
             restOn = true;
         }
         WatchUi.requestUpdate();
     }
 
+    // menu : exercice suivant / précédent pas encore fini (l'exercice quitté garde ses séries restantes pour plus tard)
     function gotoExercise(d as Number) as Void {
-        var n = ei + d;
-        if (n >= 0 && n < exos.size()) {
-            ei = n;
-            si = 0;
-            startSet();
+        for (var n = ei + d; n >= 0 && n < exos.size(); n += d) {
+            if (isPending(n)) {
+                ei = n;
+                si = setsDone[ei] as Number;
+                startSet();
+                break;
+            }
         }
         WatchUi.requestUpdate();
     }
@@ -369,15 +404,22 @@ class WorkoutView extends WatchUi.View {
             }
             // ce qui vient ensuite
             var nx = e;
-            var ns = si + 1;
-            if (si >= (e["s"] as Number) - 1) {
-                nx = exos[ei + 1] as Dictionary;
-                ns = 0;
+            var ns = setsDone[ei] as Number;
+            var newEx = false;
+            var back = false;    // retour sur un exercice sauté
+            if (!isPending(ei)) {
+                var ni = upcoming();
+                if (ni >= 0) {
+                    nx = exos[ni] as Dictionary;
+                    ns = setsDone[ni] as Number;
+                    newEx = true;
+                    back = ni < ei;
+                }
             }
-            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.645, Graphics.FONT_XTINY, "Ensuite", c);
+            dc.setColor(back ? SUM_ORANGE_W : MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.645, Graphics.FONT_XTINY, back ? "Exercice sauté" : "Ensuite", c);
             fitTextF(dc, h * 0.72, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), Graphics.COLOR_WHITE, [Graphics.FONT_TINY, Graphics.FONT_XTINY]);
-            if (ns == 0) {
+            if (newEx) {
                 // on change d'exercice : sa charge et son objectif
                 dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(w / 2, h * 0.80, Graphics.FONT_XTINY, targetLine(nx), c);
@@ -416,10 +458,11 @@ class WorkoutView extends WatchUi.View {
 
     // l'exercice d'après
     function nextExoText() as String {
-        if (ei >= exos.size() - 1) {
+        var n = upcoming();
+        if (n < 0) {
             return "Dernier exercice";
         }
-        return "Puis : " + (exos[ei + 1] as Dictionary)["n"].toString();
+        return (n < ei ? "Puis (sauté) : " : "Puis : ") + (exos[n] as Dictionary)["n"].toString();
     }
 
     // grand chiffre ; la partie « ,5 » est écrite à part (les polices de chiffres n'ont pas toujours la virgule)
@@ -567,13 +610,18 @@ class WorkoutView extends WatchUi.View {
             var r0 = 120 - sinceSet;          // fin du repos en cours
             left += r0 > 0 ? r0 : 0;
         }
-        for (var n = ei + 1; n < exos.size(); n++) {
-            var sn = (exos[n] as Dictionary)["s"] as Number;
+        var firstN = true;
+        for (var n = 0; n < exos.size(); n++) {
+            if (n == ei || !isPending(n)) {
+                continue;
+            }
+            var sn = ((exos[n] as Dictionary)["s"] as Number) - (setsDone[n] as Number);
             var trans = 240;
-            if (n == ei + 1 && rc == 0 && !inSet) {
+            if (firstN && rc == 0 && !inSet) {
                 trans = 240 - sinceSet;       // changement d'exercice déjà entamé
                 trans = trans > 0 ? trans : 0;
             }
+            firstN = false;
             left += trans + sn * 35 + (sn - 1) * 120;
         }
         var ct = System.getClockTime();
@@ -592,8 +640,21 @@ class WorkoutView extends WatchUi.View {
             dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(w * 0.2, h * 0.45, w * 0.6 * done / total, 10, 5);
         }
-        var labels = ["Exercice", "Volume", "Durée", "Fin vers"];
-        var vals = [(ei + 1).toString() + " / " + exos.size().toString(), fmtKg(vol / 1000) + " t", fmtTime(el / 60) + " h", endTxt];
+        var fin = 0;
+        var skip = 0;
+        for (var q = 0; q < exos.size(); q++) {
+            if (!isPending(q)) {
+                fin += 1;
+            } else if (q < ei || (q != ei && (setsDone[q] as Number) > 0)) {
+                skip += 1;     // laissé de côté pour plus tard
+            }
+        }
+        var labels = ["Exos finis", "Volume", "Durée", "Fin vers"];
+        var vals = [fin.toString() + " / " + exos.size().toString(), fmtKg(vol / 1000) + " t", fmtTime(el / 60) + " h", endTxt];
+        if (skip > 0) {
+            dc.setColor(SUM_ORANGE_W, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.865, Graphics.FONT_XTINY, skip.toString() + (skip > 1 ? " sautés, à reprendre" : " sauté, à reprendre"), c);
+        }
         for (var k = 0; k < 4; k++) {
             var y = h * (0.55 + k * 0.075);
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);

@@ -59,6 +59,7 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Le repos se décompte. À zéro, la montre vibre et le chrono passe en rouge avec un « - » tant que tu n'as pas appuyé sur BACK.
 - Pendant la série, la charge et l'objectif sont sur une seule ligne. Aucun chrono, sauf pour le gainage.
 - La charge se saisit pour tous les exercices, sauf le gainage chronométré. Au poids du corps, laisse 0 kg ; mets le lest si tu en ajoutes.
+- START > **Exercice suivant** met l'exercice en cours de côté (machine prise) : ses séries restantes sont gardées. Après chaque exercice fini, la montre passe au prochain pas encore fait ; à la fin du plan, elle revient aux exercices sautés (« Exercice sauté » au repos). START > **Exercice précédent** revient au plus proche exercice pas fini. La séance se termine quand tout est fait, ou par START > Terminer et enregistrer.
 - START > **Retour en arrière** annule le dernier BACK : série lancée par erreur → retour au repos ; repos → retour à la saisie de la série ; saisie → étape d'avant.
 - En bas de l'écran de série : l'exercice d'après. Au repos : la série suivante, puis l'exercice d'après, ou la charge et l'objectif du prochain exercice quand on en change.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
