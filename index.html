@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · largeur écran';
+  const APP_VERSION = '2026-12-03 · image des muscles';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1201,6 +1201,109 @@
     </section>`;
   }
 
+  // ---------- Image des muscles d'une séance (à ajouter en photo sur Strava) ----------
+  const ANAT_NOM = { traps: 'Trapèzes', delt_r: 'Arrière d’épaule', delt_f: 'Épaules', lats: 'Dos (grand dorsal)', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Avant-bras', pecs: 'Pectoraux', abs: 'Abdos', obliques: 'Obliques', lowback: 'Lombaires' };
+  let MU_IMG = null, MU_IMG_BLOB = null, MU_IMG_URL = null;
+  function ficheOfExo(e) {
+    for (const P of PROGRAMME) for (const ex of P.exos) if ([ex.e, ...(ex.alt || [])].includes(e)) return (window.FICHES || {})[P.id + ':' + ex.e] || null;
+    return null;
+  }
+  function seanceLetter(S) { const m = S.name.match(/cockpit\s*([abcd])\b/i) || S.name.match(/\b([abcd])\s+cockpit/i); return m ? m[1].toUpperCase() : null; }
+  function muscleImageSVG(S) {
+    const A = window.ANATOMY; if (!A) return null;
+    const P1 = '#7C4DFF', P2 = '#B4A2E6', N = '#D2D7DE', BODY = '#E6E9ED', LINE = '#FFFFFF', INK = '#14171A', MUT = '#6B7480', BG = '#F6F7F9', TRACK = '#E3E6EA';
+    const cnt = {};
+    S.exos.forEach((x) => { const f = ficheOfExo(x.e); if (!f) return;
+      f.mp.forEach((m) => { (cnt[m] = cnt[m] || [0, 0])[0] += x.sets; });
+      f.ms.forEach((m) => { (cnt[m] = cnt[m] || [0, 0])[1] += x.sets; }); });
+    const prim = new Set(Object.keys(cnt).filter((m) => cnt[m][0] > 0)), sec = new Set(Object.keys(cnt).filter((m) => !cnt[m][0]));
+    const col = (k) => (prim.has(k) ? P1 : sec.has(k) ? P2 : N);
+    const view = (parts, extra) => { const half = Object.entries(parts).map(([k, d]) => `<path d="${d}" fill="${LINE}" stroke="${LINE}" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="${col(k)}" stroke="${col(k)}" stroke-width="3" stroke-linejoin="round"/>`).join('') + extra;
+      const mir = 'transform="translate(200 0) scale(-1 1)"';
+      return `<g fill="${BODY}">${A.head}<path d="${A.body}"/><path d="${A.body}" ${mir}/></g>${half}<g ${mir}>${half}</g>`; };
+    const abs = A.abs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${col('abs')}" stroke="${LINE}" stroke-width="2"/>`).join('');
+    const figs = `<g mask="url(#fm)"><g transform="translate(10 4)">${view(A.front, abs)}</g><g transform="translate(230 4)">${view(A.back, `<rect x="99" y="60" width="2" height="160" rx="1" fill="${LINE}"/>`)}</g></g>`;
+    // en-tête
+    const L = seanceLetter(S), P = L && PROGRAMME.find((x) => x.id === L);
+    const titre = P ? P.titre.replace(/^Séance [A-D] · /, '') : 'Séance de musculation';
+    const kicker = P ? `COCKPIT · SÉANCE ${L}` : 'COCKPIT · MUSCULATION';
+    let jour = S.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); jour = jour[0].toUpperCase() + jour.slice(1);
+    const tSize = Math.min(68, Math.floor(928 / (titre.length * 0.56)));
+    // muscles : principal puis secondaire
+    const rows = Object.entries(cnt).sort((a, b) => b[1][0] + b[1][1] / 2 - (a[1][0] + a[1][1] / 2)).slice(0, 6);
+    const mx = Math.max(1, ...rows.map(([, [a, b]]) => a + b / 2));
+    const x0 = 76, bx = 398, bw = 464, top = 918, step = Math.min(44, 222 / Math.max(rows.length - 1, 1));
+    const rowsSvg = rows.map(([m, [a, b]], i) => { const y = top + i * step, wa = (a / mx) * bw, wb = (b / 2 / mx) * bw;
+      return `<text x="${x0}" y="${y + 9}" font-size="28" fill="${INK}">${esc(ANAT_NOM[m] || m)}</text>
+        <rect x="${bx}" y="${y - 9}" width="${bw}" height="18" rx="9" fill="${TRACK}"/>
+        <clipPath id="cb${i}"><rect x="${bx}" y="${y - 9}" width="${bw}" height="18" rx="9"/></clipPath>
+        <g clip-path="url(#cb${i})"><rect x="${bx}" y="${y - 9}" width="${wa}" height="18" fill="${P1}"/><rect x="${bx + wa}" y="${y - 9}" width="${wb}" height="18" fill="${P2}"/></g>
+        <text x="1004" y="${y + 9}" font-size="27" text-anchor="end" fill="${MUT}"><tspan fill="${INK}" font-weight="600">${a}</tspan> + ${b}</text>`; }).join('');
+    const dur = S.dur ? `${Math.round(S.dur / 60)} min` : '–';
+    const stats = [['SÉRIES', fr0(S.sets)], ['VOLUME', S.vol ? fr1(S.vol / 1000) + ' t' : '–'], ['DURÉE', dur], ['EXERCICES', String(S.exos.length)]];
+    const statSvg = stats.map(([k, v], i) => { const x = [76, 312, 568, 824][i], anc = 'start';
+      return `<text x="${x}" y="1218" font-size="24" fill="${MUT}" text-anchor="${anc}">${k}</text><text x="${x}" y="1272" font-size="46" font-weight="700" fill="${INK}" text-anchor="${anc}">${v}</text>`; }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Inter, Roboto, 'Segoe UI', system-ui, sans-serif">
+      <defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="fm" maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="250"><rect width="440" height="250" fill="url(#fd)"/></mask></defs>
+      <rect width="1080" height="1350" fill="${BG}"/>
+      <text x="${x0}" y="74" font-size="26" letter-spacing="4" font-weight="600" fill="${MUT}">${esc(kicker)}</text>
+      <text x="${x0}" y="${128 + tSize * 0.36}" font-size="${tSize}" font-weight="800" fill="${INK}">${esc(titre)}</text>
+      <text x="${x0}" y="206" font-size="32" fill="${MUT}">${esc(jour)}</text>
+      <rect x="76" y="238" width="928" height="630" rx="40" fill="#FFFFFF"/>
+      <svg x="96" y="262" width="888" height="505" viewBox="0 0 440 250">${figs}</svg>
+      <text x="308" y="800" font-size="22" letter-spacing="3" fill="${MUT}" text-anchor="middle">AVANT</text>
+      <text x="760" y="800" font-size="22" letter-spacing="3" fill="${MUT}" text-anchor="middle">DOS</text>
+      <rect x="188" y="822" width="22" height="22" rx="6" fill="${P1}"/><text x="220" y="842" font-size="24" fill="${MUT}">Principal</text>
+      <rect x="354" y="822" width="22" height="22" rx="6" fill="${P2}"/><text x="386" y="842" font-size="24" fill="${MUT}">Secondaire</text>
+      <text x="551" y="842" font-size="24" fill="${MUT}">séries : principal + secondaire</text>
+      ${rowsSvg}
+      <rect x="76" y="1166" width="928" height="2" fill="${TRACK}"/>
+      ${statSvg}
+    </svg>`;
+  }
+  function muscleImagePNG(S) {
+    return new Promise((ok, ko) => {
+      const svg = muscleImageSVG(S); if (!svg) return ko(new Error('dessins absents'));
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; c.getContext('2d').drawImage(img, 0, 0); c.toBlob((b) => (b ? ok(b) : ko(new Error('png'))), 'image/png'); };
+      img.onerror = () => ko(new Error('svg'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  function muscleImageCard(all) {
+    const list = all.slice(0, 8); if (!list.length) return '';
+    if (!MU_IMG || !list.find((S) => S.id === MU_IMG)) MU_IMG = list[0].id;
+    const lab = (S) => `${seanceLetter(S) ? 'Séance ' + seanceLetter(S) : 'Muscu'} · ${S.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })}`;
+    return `<section class="card">
+      <div class="row"><span class="label">Image des muscles</span><span class="small">pour Strava</span></div>
+      <select class="pick" id="mu-img" style="margin-top:10px">${list.map((S) => `<option value="${S.id}" ${S.id === MU_IMG ? 'selected' : ''}>${esc(lab(S))}</option>`).join('')}</select>
+      <div id="mu-img-prev" style="margin-top:12px;border-radius:14px;overflow:hidden;background:#1F2328;aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);font-size:13px">Préparation…</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" id="mu-img-share" disabled>Partager</button><button class="btn" id="mu-img-save" disabled>Enregistrer</button></div>
+      <p class="small" style="margin:10px 0 0">Sur Strava : ouvre l'activité, Modifier, puis Ajouter des photos.</p>
+    </section>`;
+  }
+  function wireMuscleImage(v, all) {
+    const sel = v.querySelector('#mu-img'); if (!sel) return;
+    const prev = v.querySelector('#mu-img-prev'), bS = v.querySelector('#mu-img-share'), bE = v.querySelector('#mu-img-save');
+    const S = all.find((x) => x.id === MU_IMG);
+    const fname = () => `cockpit-muscles-${(seanceLetter(S) || 'muscu').toLowerCase()}-${S.date.toISOString().slice(0, 10)}.png`;
+    MU_IMG_BLOB = null;
+    muscleImagePNG(S).then((b) => {
+      MU_IMG_BLOB = b; if (MU_IMG_URL) URL.revokeObjectURL(MU_IMG_URL); MU_IMG_URL = URL.createObjectURL(b);
+      prev.innerHTML = `<img src="${MU_IMG_URL}" alt="Muscles travaillés" style="width:100%;height:100%;object-fit:contain;display:block">`;
+      bE.disabled = false; bS.disabled = false;
+    }).catch(() => { prev.textContent = "Impossible de créer l'image sur cet appareil."; });
+    sel.addEventListener('change', () => { MU_IMG = sel.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
+    bE.addEventListener('click', () => { if (!MU_IMG_URL) return; const a = document.createElement('a'); a.href = MU_IMG_URL; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); });
+    bS.addEventListener('click', async () => {
+      if (!MU_IMG_BLOB) return;
+      const file = new File([MU_IMG_BLOB], fname(), { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { /* partage annulé */ } }
+      else bE.click();
+    });
+  }
+
   let MU_VIEW = 'suivi';
   function viewMuscu(now) {
     const all = muscuSessions();
@@ -1222,6 +1325,7 @@
     </section>${pending.length ? `<p class="small" style="margin:-4px 0 0;color:var(--warn-ic)">⏳ Détail en attente pour ${pending.map((a) => `« ${esc(a.name.replace(/^Entraînement aux poids\s*[-/]?\s*/i, '') || 'séance')} » (${a.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })})`).join(', ')} : arrive avec la synchro de ${nextSync}. Séries et volume ne la comptent pas encore.</p>` : ''}`);
 
     parts.push(rotationCard(all, now));
+    parts.push(muscleImageCard(all));
 
     // 2. Équilibre musculaire (4 semaines)
     const L = muscleLoad(last28), weeksN = 4, max = 25;
@@ -1375,6 +1479,7 @@
     v.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => { CO_RACE = b.dataset.race; render(); }));
     v.querySelectorAll('[data-mutype]').forEach((b) => b.addEventListener('click', () => { MU_TYPE = b.dataset.mutype; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-mus]').forEach((b) => b.addEventListener('click', () => { MU_SESSION = b.dataset.mus; const y = window.scrollY; render(); window.scrollTo(0, y); }));
+    if (TAB === 'muscu' && DATA) wireMuscleImage(v, muscuSessions());
     const pick = v.querySelector('#mu-exo'); if (pick) pick.addEventListener('change', () => { MU_EXO = pick.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
     v.querySelectorAll('[data-prog]').forEach((b) => b.addEventListener('click', () => { PROG = b.dataset.prog; const y = window.scrollY; render(); window.scrollTo(0, y); }));
   }

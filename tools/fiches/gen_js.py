@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fig, exos
 from data import SEANCES
 from icons import ICONS, EQUIP, MUSCLES, muscle_map
+import anatomy
 
 fig.MUS = fig.INK
 _orig = fig.body
@@ -27,7 +28,10 @@ for S in SEANCES:
         svg = re.sub(r'(\d+\.\d)\d+', r'\1', exos.EX[e['f']]())
         eqk = EQUIP[e['f']]
         out[f"{S['id']}:{name}"] = dict(svg=svg, eq=ICONS[eqk][1], eqn=ICONS[eqk][0], mm=muscle_map(*MUSCLES[e['f']]),
-                                         nom=e['nom'], mus=e['mus'], pts=e['pts'], err=e['err'])
+                                         nom=e['nom'], mus=e['mus'], pts=e['pts'], err=e['err'],
+                                         mp=MUSCLES[e['f']][0], ms=MUSCLES[e['f']][1])
 dest = sys.argv[1] if len(sys.argv) > 1 else 'fiches.js'
-open(dest, 'w').write('// Généré par tools/fiches/gen_js.py — ne pas modifier à la main.\nwindow.FICHES = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+open(dest, 'w').write('// Généré par tools/fiches/gen_js.py — ne pas modifier à la main.\nwindow.FICHES = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+                 # silhouettes avant / dos pour l'image des muscles de la séance (onglet Muscu)
+                 + 'window.ANATOMY = ' + json.dumps(dict(body=anatomy.BODY, head=anatomy.HEAD, front=anatomy.FRONT, back=anatomy.BACK, abs=anatomy.ABS), separators=(',', ':')) + ';\n')
 print(dest, len(out), os.path.getsize(dest))
