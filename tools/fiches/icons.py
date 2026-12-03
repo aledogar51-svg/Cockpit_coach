@@ -29,7 +29,7 @@ EQUIP = {
     'rear_delt_cross': 'poignee', 'preacher_curl': 'ez', 'reverse_curl_standing': 'barre', 'roman_chair_knee_raise': 'pdc', 'woodchop': 'poignee',
     'bench_press': 'barre', 'incline_press': 'smith', 'low_cable_fly': 'poignee', 'smith_shoulder_press': 'smith', 'machine_one_arm_row': 'machine',
     'triceps_pushdown': 'barre_poulie', 'dips': 'pdc', 'plank': 'pdc', 'russian_twist': 'pdc',
-    'wide_lat_pulldown': 'barre_tirage', 'one_arm_db_row': 'halteres', 'machine_rear_delt_fly': 'machine', 'face_pull': 'corde',
+    'wide_lat_pulldown': 'barre_tirage', 'one_arm_db_row': 'halteres', 'machine_rear_delt_fly': 'machine', 'pec_deck': 'machine', 'iso_chest_press': 'disques', 'face_pull': 'corde',
     'lateral_raise': 'halteres', 'shrug': 'barre', 'ez_curl_21': 'ez', 'hammer_curl': 'halteres', 'side_plank': 'pdc',
     'db_bench_press': 'halteres', 'incline_db_press': 'halteres', 'push_up': 'pdc', 'arnold_press': 'halteres', 'chin_up': 'pdc',
     'skull_crusher': 'ez', 'db_curl': 'halteres', 'decline_crunch': 'pdc', 'decline_twist_crunch': 'pdc',
@@ -113,6 +113,8 @@ MUSCLES = {
     'wide_lat_pulldown': (['lats'], ['biceps', 'delt_r']),
     'one_arm_db_row': (['lats'], ['biceps', 'delt_r', 'traps']),
     'machine_rear_delt_fly': (['delt_r'], ['traps']),
+    'pec_deck': (['pecs'], ['delt_f']),
+    'iso_chest_press': (['pecs'], ['triceps', 'delt_f']),
     'face_pull': (['delt_r', 'traps'], []),
     'lateral_raise': (['delt_f', 'delt_r'], ['traps']),
     'shrug': (['traps'], ['forearms']),
@@ -130,6 +132,7 @@ MUSCLES = {
     'decline_twist_crunch': (['obliques', 'abs'], []),
 }
 
+ICONS['disques'] = ('Machine à disques', _s('<circle cx="22" cy="13" r="10" stroke-width="2.6"/><circle cx="22" cy="13" r="3" fill="#252A31" stroke="none"/><line x1="4" y1="24" x2="40" y2="24" stroke-width="2.4"/>'))
 ICONS['kettlebell'] = ('Kettlebell', _s('<path d="M15 12 Q15 3 22 3 Q29 3 29 12" stroke-width="2.8"/><circle cx="22" cy="17" r="8" fill="#252A31" stroke="none"/>'))
 EQUIP['side_bend_hyperext'] = 'kettlebell'
 MUSCLES['side_bend_hyperext'] = (['obliques'], ['lowback'])

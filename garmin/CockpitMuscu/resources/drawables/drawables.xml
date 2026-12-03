@@ -12,12 +12,14 @@
     <bitmap id="ex_hammer_curl" filename="ex/hammer_curl.png" dithering="none"/>
     <bitmap id="ex_incline_db_press" filename="ex/incline_db_press.png" dithering="none"/>
     <bitmap id="ex_incline_press" filename="ex/incline_press.png" dithering="none"/>
+    <bitmap id="ex_iso_chest_press" filename="ex/iso_chest_press.png" dithering="none"/>
     <bitmap id="ex_lat_pulldown" filename="ex/lat_pulldown.png" dithering="none"/>
     <bitmap id="ex_lateral_raise" filename="ex/lateral_raise.png" dithering="none"/>
     <bitmap id="ex_low_cable_fly" filename="ex/low_cable_fly.png" dithering="none"/>
     <bitmap id="ex_machine_one_arm_row" filename="ex/machine_one_arm_row.png" dithering="none"/>
     <bitmap id="ex_machine_rear_delt_fly" filename="ex/machine_rear_delt_fly.png" dithering="none"/>
     <bitmap id="ex_one_arm_db_row" filename="ex/one_arm_db_row.png" dithering="none"/>
+    <bitmap id="ex_pec_deck" filename="ex/pec_deck.png" dithering="none"/>
     <bitmap id="ex_plank" filename="ex/plank.png" dithering="none"/>
     <bitmap id="ex_preacher_curl" filename="ex/preacher_curl.png" dithering="none"/>
     <bitmap id="ex_pull_up" filename="ex/pull_up.png" dithering="none"/>

@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · mon niveau (curseurs)';
+  const APP_VERSION = '2026-12-03 · 2 exos pecs';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -905,6 +905,7 @@
     { id: 'B', titre: 'Séance B · Pecs, épaules, triceps', sous: 'Ton entraînement Garmin « Cockpit B »', exos: [
       { e: 'Bench Press', alt: ['Barbell Bench Press'], label: 'Développé couché à la barre', s: 3, r: [8, 10], echauf: 'Échauffement : 1 × 10 à 40 kg.' },
       { e: 'Smith Machine Incline Bench Press', alt: ['Smith Incline Bench Press'], s: 3, r: [8, 10] },
+      { e: 'Machine Isolateral Chest Press', alt: ['Machine Chest Press', 'Iso-Lateral Chest Press', 'Isolateral Chest Press', 'Plate Loaded Chest Press', 'Hammer Strength Chest Press', 'Machine Converging Chest Press'], label: 'Développé assis à la machine convergente (disques)', s: 3, r: [8, 10], inc: 2.5, muscles: ['Chest', 'Triceps', 'Shoulders'], depuis: '2026-12-03', depart: 'Nouveau : machine chargée de disques, assis dos collé au dossier. Charge = total des disques des deux côtés.' },
       { e: 'Flye', alt: ['Fly', 'Cable Flye', 'Cable Fly', 'Low Cable Fly Crossovers', 'Low Cable Crossover'], label: 'Écarté (croisé à la poulie basse)', s: 3, r: [12, 15], muscles: ['Chest', 'Shoulders'] },
       { e: 'Smith Machine Overhead Press', alt: ['Shoulder Press', 'Military Press', 'Overhead Press', 'Smith Machine Shoulder Press', 'Seated Smith Machine Shoulder Press'], label: 'Développé militaire à la Smith', s: 3, r: [8, 10], muscles: ['Shoulders', 'Triceps'] },
       { e: 'Machine Single Arm Seated Row', alt: ['Single Arm Machine Row', 'Machine One Arm Seated Row'], s: 3, r: [8, 10], unite: 'par bras', muscles: ['Lats', 'Biceps', 'Trapezius'] },
@@ -928,6 +929,7 @@
     { id: 'D', titre: 'Séance D · Pecs, épaules, bras', sous: 'Poussée + bras · haltères, banc, barre de traction', exos: [
       { e: 'Dumbbell Bench Press', alt: ['Flat Dumbbell Bench Press'], label: 'Développé couché aux haltères', s: 4, r: [8, 10], inc: 2, unite: 'par haltère' },
       { e: 'Incline Dumbbell Bench Press', alt: ['Incline Dumbbell Press'], label: 'Développé incliné aux haltères', s: 3, r: [8, 10], inc: 2, unite: 'par haltère', muscles: ['Chest', 'Triceps', 'Shoulders'], depart: 'Nouveau : banc à 30°, commence vers 20 kg par haltère.', departKg: 20 },
+      { e: 'Machine Chest Fly', alt: ['Pec Deck', 'Pec Deck Fly', 'Pec Fly', 'Machine Fly', 'Machine Flye', 'Butterfly', 'Seated Machine Fly'], label: 'Pec fly à la machine', s: 3, r: [12, 15], inc: 2.5, muscles: ['Chest', 'Shoulders'], depuis: '2026-12-03', depart: 'Nouveau : commence léger, 15 répétitions propres, puis monte.' },
       { e: 'Push Up', alt: ['Push-Up', 'Pushup'], label: 'Pompes', s: 3, r: [12, 20], pdc: true, muscles: ['Chest', 'Triceps', 'Shoulders'] },
       { e: 'Arnold Press', alt: ['Dumbbell Arnold Press', 'Seated Arnold Press'], label: 'Développé Arnold', s: 3, r: [10, 12], inc: 2, unite: 'par haltère', muscles: ['Shoulders', 'Triceps'], depart: 'Nouveau : assis, commence vers 14 kg par haltère.', departKg: 14 },
       { e: 'Chin Up', alt: ['Chin-Up', 'Chinup', 'Chest to Bar Pull-Up'], label: 'Traction supination', s: 3, r: [6, 10], pdc: true, muscles: ['Lats', 'Biceps'] },
@@ -1038,6 +1040,7 @@
 
   // ---------- Plan pour l'appli montre (Connect IQ « Cockpit Muscu ») ----------
   const WATCH_NAME = {
+    'Machine Isolateral Chest Press': 'Presse convergente', 'Machine Chest Fly': 'Pec fly',
     'Pull Up': 'Tractions', 'Lat Pulldown': 'Tirage vertical', 'Seated Cable Row': 'Rowing assis', 'Straight Arm Pulldown': 'Tirage bras tendus',
     'Cable Rear Delt Reverse Fly': 'Extension croisée', 'Ez Bar Preacher Curl': 'Curl pupitre EZ', 'Reverse Wrist Curl': 'Curl prise inversée',
     'Hanging Knee Raise': 'Chaise romaine', 'Cable Woodchop': 'Bûcheron poulie', 'Bench Press': 'Développé couché',
@@ -1053,7 +1056,7 @@
   function defaultRest(x) {
     if ((x.pdc && x.unit === 's') || /crunch|twist|plank|knee raise|woodchop|side hyper/i.test(x.e)) return 45;
     if (/straight arm|pressdown|pushdown|reverse fly|rear delt|curl|raise|fly|flye|face pull|shrug|skull|push up/i.test(x.e)) return 75;
-    if (x.s >= 4 || /bench press|overhead press|pull up|chin up|row|pulldown|dip/i.test(x.e)) return 120;
+    if (x.s >= 4 || /bench press|chest press|overhead press|pull up|chin up|row|pulldown|dip/i.test(x.e)) return 120;
     return 75;
   }
   function restMap() { try { return JSON.parse(localStorage.getItem('cockpit.rest.v1') || '{}'); } catch (e) { return {}; } }
@@ -1325,7 +1328,7 @@
     'Face Pull': [.12, .2, .3, .42, .55], 'Lateral Raise': [.05, .1, .18, .28, .38], 'Dumbbell Shrug': [.15, .3, .5, .75, 1],
     '21s Bicep Curl': [.15, .25, .35, .5, .65], 'Hammer Curl': [.08, .15, .25, .35, .45], 'Dumbbell Bench Press': [.2, .3, .45, .65, .85],
     'Incline Dumbbell Bench Press': [.15, .25, .4, .55, .75], 'Arnold Press': [.1, .18, .28, .4, .52], 'Skull Crusher': [.2, .35, .5, .7, .9],
-    'Dumbbell Biceps Curl': [.08, .15, .25, .35, .45],
+    'Dumbbell Biceps Curl': [.08, .15, .25, .35, .45], 'Machine Isolateral Chest Press': [.5, .8, 1.1, 1.5, 1.9], 'Machine Chest Fly': [.2, .35, .55, .8, 1.05],
   };
   const NIV_REPS = { 'Pull Up': [1, 4, 10, 16, 24], 'Chin Up': [1, 5, 11, 17, 25], 'Chest Dip': [2, 8, 15, 25, 35], 'Push Up': [8, 18, 30, 45, 60] };
   let MU_NIV_OPEN = null;

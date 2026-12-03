@@ -14,6 +14,7 @@ function imageFor(e) {
     if (e.equals("Cable Woodchop")) { return Rez.Drawables.ex_woodchop; }
     if (e.equals("Bench Press")) { return Rez.Drawables.ex_bench_press; }
     if (e.equals("Smith Machine Incline Bench Press")) { return Rez.Drawables.ex_incline_press; }
+    if (e.equals("Machine Isolateral Chest Press")) { return Rez.Drawables.ex_iso_chest_press; }
     if (e.equals("Flye")) { return Rez.Drawables.ex_low_cable_fly; }
     if (e.equals("Smith Machine Overhead Press")) { return Rez.Drawables.ex_smith_shoulder_press; }
     if (e.equals("Machine Single Arm Seated Row")) { return Rez.Drawables.ex_machine_one_arm_row; }
@@ -32,6 +33,7 @@ function imageFor(e) {
     if (e.equals("Side Plank")) { return Rez.Drawables.ex_side_plank; }
     if (e.equals("Dumbbell Bench Press")) { return Rez.Drawables.ex_db_bench_press; }
     if (e.equals("Incline Dumbbell Bench Press")) { return Rez.Drawables.ex_incline_db_press; }
+    if (e.equals("Machine Chest Fly")) { return Rez.Drawables.ex_pec_deck; }
     if (e.equals("Push Up")) { return Rez.Drawables.ex_push_up; }
     if (e.equals("Arnold Press")) { return Rez.Drawables.ex_arnold_press; }
     if (e.equals("Chin Up")) { return Rez.Drawables.ex_chin_up; }

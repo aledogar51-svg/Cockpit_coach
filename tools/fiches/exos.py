@@ -404,3 +404,26 @@ def side_bend_hyperext():
     a = Pose((140, 104), torso=168, ua=95, fa=95, foot=(198, 150))
     b = Pose((140, 104), torso=219, ua=110, fa=60, foot=(198, 150))
     return svg(s + body(a, True) + kettlebell(a.ha, EQ2) + body(b, hi=('torso',)) + kettlebell(b.ha) + arrow((60, 118), (80, 52), -24))
+
+
+@ex
+def pec_deck():
+    # pec fly à la machine, vue de face : bras ouverts -> mains qui se rejoignent devant la poitrine
+    s = floor() + f'<rect x="114" y="18" width="12" height="142" rx="3" fill="{EQ2}"/>' + seg((92, 112), (148, 112), EQ, 7) + seg((120, 112), (120, 160), EQ, 4)
+    a = Pose((120, 106), front=True, hand=(58, 72), hand2=(182, 72), foot=(102, 158), foot2=(138, 158))
+    b = Pose((120, 106), front=True, hand=(111, 84), hand2=(129, 84), foot=(102, 158), foot2=(138, 158))
+    pad_ = lambda h, c: seg((h[0], h[1] - 10), (h[0], h[1] + 10), c, 6)
+    return svg(s + body(a, True) + pad_(a.ha, EQ2) + pad_(a.ha2, EQ2) + body(b, hi=('torso', 'ua')) + pad_(b.ha, EQ) + pad_(b.ha2, EQ)
+               + arrow((64, 52), (100, 64), 10) + arrow((176, 52), (140, 64), -10))
+
+
+@ex
+def iso_chest_press():
+    # développé assis à la machine convergente chargée de disques, vue de côté
+    s = (floor() + bench(64, 120, 126) + pad((80, 120), (70, 66), 9) + seg((92, 133), (92, 160), EQ, 4)
+         + seg((40, 40), (40, 160), EQ2, 5))
+    a = Pose((92, 120), torso=-100, hand=(118, 84), foot=(140, 158), kb=-1)
+    b = Pose((92, 120), torso=-100, hand=(160, 82), foot=(140, 158), kb=-1)
+    # levier qui pivote en haut à l'arrière, disques accrochés près du pivot
+    lever = lambda h, c: seg((40, 40), h, c, 5) + f'<circle cx="40" cy="40" r="15" fill="none" stroke="{c}" stroke-width="5"/><circle cx="40" cy="40" r="4" fill="{c}"/>'
+    return svg(s + lever(a.ha, EQ2) + body(a, True) + lever(b.ha, EQ) + body(b, hi=('torso', 'ua')) + arrow((126, 66), (162, 64), -6))
