@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · image des muscles (2)';
+  const APP_VERSION = '2026-12-03 · mon niveau';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1313,12 +1313,99 @@
     });
   }
 
+  // ---------- Mon niveau : force rapportée au poids de corps (barèmes indicatifs, homme) ----------
+  // charge : ratio 1RM / poids de corps (haltères : par haltère ; poulie : par côté) ; reps : répétitions max sur une série au poids du corps
+  const LV_NOM = ['Débutant', 'Novice', 'Intermédiaire', 'Avancé', 'Élite'], LV_COL = ['#8A939C', '#4FB6E8', '#C6F432', '#9B6BFF', '#FFB547'];
+  const NIV_STD = {
+    'Lat Pulldown': [.5, .75, 1, 1.25, 1.6], 'Wide Grip Lat Pulldown': [.5, .75, 1, 1.25, 1.6], 'Seated Cable Row': [.5, .75, 1, 1.35, 1.75],
+    'Straight Arm Pulldown': [.2, .3, .45, .6, .8], 'Cable Rear Delt Reverse Fly': [.05, .1, .15, .25, .35], 'Ez Bar Preacher Curl': [.2, .35, .5, .7, .9],
+    'Reverse Wrist Curl': [.15, .25, .4, .55, .7], 'Bench Press': [.5, .75, 1, 1.5, 2], 'Smith Machine Incline Bench Press': [.4, .65, .9, 1.3, 1.7],
+    'Flye': [.05, .1, .2, .3, .4], 'Smith Machine Overhead Press': [.35, .55, .8, 1.05, 1.35], 'Machine Single Arm Seated Row': [.25, .4, .6, .85, 1.1],
+    'Triceps Pressdown': [.25, .4, .6, .8, 1.05], 'One Arm Dumbbell Row': [.2, .35, .55, .8, 1.05], 'Machine Reverse Fly': [.25, .4, .6, .85, 1.1],
+    'Face Pull': [.12, .2, .3, .42, .55], 'Lateral Raise': [.05, .1, .18, .28, .38], 'Dumbbell Shrug': [.15, .3, .5, .75, 1],
+    '21s Bicep Curl': [.15, .25, .35, .5, .65], 'Hammer Curl': [.08, .15, .25, .35, .45], 'Dumbbell Bench Press': [.2, .3, .45, .65, .85],
+    'Incline Dumbbell Bench Press': [.15, .25, .4, .55, .75], 'Arnold Press': [.1, .18, .28, .4, .52], 'Skull Crusher': [.2, .35, .5, .7, .9],
+    'Dumbbell Biceps Curl': [.08, .15, .25, .35, .45],
+  };
+  const NIV_REPS = { 'Pull Up': [1, 4, 10, 16, 24], 'Chin Up': [1, 5, 11, 17, 25], 'Chest Dip': [2, 8, 15, 25, 35], 'Push Up': [8, 18, 30, 45, 60] };
+  let MU_NIV_OPEN = null;
+  function getPdc() { try { const v = +localStorage.getItem('cockpit.pdc.v1'); if (v > 30) return v; } catch (e) { /* */ } return (DATA && DATA.athlete && +DATA.athlete.weight_kg) || 80; }
+  function setPdc(v) { try { localStorage.setItem('cockpit.pdc.v1', String(v)); } catch (e) { /* */ } }
+  // score 0–100 : Débutant 0–30, Novice 30–50, Intermédiaire 50–70, Avancé 70–90, Élite 90–100
+  function nivScore(r, th) {
+    if (r < th[0]) return 10 * r / th[0];
+    for (let i = 0; i < 4; i++) if (r < th[i + 1]) return 10 + 20 * i + 20 * (r - th[i]) / (th[i + 1] - th[i]);
+    return Math.min(100, 90 + 10 * (r - th[4]) / (th[4] * 0.25));
+  }
+  const nivLevel = (s) => (s < 30 ? 0 : s < 50 ? 1 : s < 70 ? 2 : s < 90 ? 3 : 4);
+  function nivData(all, now) {
+    const bw = getPdc(), since = new Date(now - 90 * DAY), out = [];
+    PROGRAMME.forEach((P) => P.exos.forEach((ex) => {
+      const th = NIV_STD[ex.e], tr = NIV_REPS[ex.e]; if (!th && !tr) return;
+      if (out.find((o) => o.e === ex.e)) return;
+      const names = [ex.e, ...(ex.alt || [])]; let best = null;
+      all.filter((S) => S.date >= since).forEach((S) => ((DATA.muscu[S.id] || {}).sets || []).forEach(([e, kg, r]) => {
+        if (!names.includes(e)) return; kg = +kg || 0; r = +r || 0; if (!r) return;
+        const v = th ? (kg > 0 && r <= 25 ? kg * (1 + (r > 1 ? r / 30 : 0)) : null) : r;
+        if (v != null && (!best || v > best.v)) best = { v, kg, r, date: S.date };
+      }));
+      if (!best) return;
+      const f = (window.FICHES || {})[P.id + ':' + ex.e];
+      const ratio = th ? best.v / bw : best.v, s = nivScore(ratio, th || tr), i = nivLevel(s);
+      out.push({ e: ex.e, label: ex.label || exoFr(ex.e), reps: !th, th: th || tr, best, ratio, s, i, mus: f ? f.mp : [] });
+    }));
+    const M = {};
+    out.forEach((x) => x.mus.forEach((m) => (M[m] = M[m] || []).push(x)));
+    const muscles = Object.entries(M).map(([m, xs]) => ({ m, xs: xs.sort((a, b) => b.s - a.s), s: xs.reduce((t, x) => t + x.s, 0) / xs.length })).sort((a, b) => b.s - a.s);
+    return { bw, ex: out, muscles };
+  }
+  function nivScale(s, h) {
+    const i = nivLevel(s);
+    return `<div style="display:flex;gap:3px;margin-top:7px;position:relative">${LV_COL.map((c, k) => `<i style="flex:1;height:${h}px;border-radius:${h / 2}px;background:${c};opacity:${k <= i ? 1 : 0.3}"></i>`).join('')}<span style="position:absolute;top:-5px;left:calc(${s.toFixed(1)}% - 2px);width:4px;height:${h + 10}px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #171A1E"></span></div>`;
+  }
+  function viewNiveau(all, now) {
+    const D = nivData(all, now), A = window.ANATOMY;
+    const MS = Object.fromEntries(D.muscles.map((x) => [x.m, x.s]));
+    const pdc = `<section class="card"><div class="row"><span class="label">Mon poids de corps</span>
+      <div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-pdc="-0.5" style="min-height:36px;width:40px;padding:0" aria-label="Moins 500 g">−</button><span class="num" style="font-size:20px;min-width:74px;text-align:center">${fr1(D.bw)} kg</span><button class="btn ghost" data-pdc="0.5" style="min-height:36px;width:40px;padding:0" aria-label="Plus 500 g">+</button></div></div>
+      <p class="small" style="margin:6px 0 0">Sert à calculer ton niveau : la charge soulevée est comparée à ton poids.</p></section>`;
+    if (!D.muscles.length) return pdc + `<section class="card"><p style="margin:0;font-size:14px;color:var(--soft)">Pas encore assez de séances du programme sur les 3 derniers mois pour calculer ton niveau.</p></section>`;
+    let fig = '';
+    if (A) {
+      const col = (k) => (k in MS ? LV_COL[nivLevel(MS[k])] : '#3A4047');
+      const view = (parts, extra) => { const half = Object.entries(parts).map(([k, d]) => `<path d="${d}" fill="#171A1E" stroke="#171A1E" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="${col(k)}" stroke="${col(k)}" stroke-width="3" stroke-linejoin="round"/>`).join('') + extra;
+        const mir = 'transform="translate(200 0) scale(-1 1)"'; return `<g fill="#262A30">${A.head}<path d="${A.body}"/><path d="${A.body}" ${mir}/></g>${half}<g ${mir}>${half}</g>`; };
+      const abs = A.abs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${col('abs')}" stroke="#171A1E" stroke-width="2"/>`).join('');
+      fig = `<svg viewBox="0 0 440 230" width="100%" role="img" aria-label="Niveau par muscle"><g transform="translate(10 4)">${view(A.front, abs)}</g><g transform="translate(230 4)">${view(A.back, '')}</g></svg>`;
+    }
+    const G = D.muscles.reduce((t, x) => t + x.s, 0) / D.muscles.length, gi = nivLevel(G);
+    const rows = D.muscles.map((M) => {
+      const open = MU_NIV_OPEN === M.m, i = nivLevel(M.s);
+      const det = open ? M.xs.map((x) => {
+        const nx = x.i < 4 ? x.th[x.i + 1] : null;
+        const info = x.reps ? `${x.best.r} répétitions` : `1RM ${fr0(x.best.v)} kg · ${x.ratio.toFixed(2).replace('.', ',')} × PDC`;
+        const goal = nx == null ? 'niveau max' : x.reps ? `${LV_NOM[x.i + 1]} à ${nx} reps` : `${LV_NOM[x.i + 1]} à ${fr0(nx * D.bw)} kg`;
+        return `<div style="padding:9px 0 2px 12px;border-left:2px solid #2A2F35;margin-top:8px"><div class="row"><span style="font-size:13px;font-weight:600">${esc(x.label)}</span><span style="font-size:12px;font-weight:700;color:${LV_COL[x.i]}">${LV_NOM[x.i]}</span></div>
+          <div class="row small" style="margin-top:2px"><span>${info}</span><span>${goal}</span></div>${nivScale(x.s, 5)}</div>`; }).join('') : '';
+      return `<div data-niv="${M.m}" role="button" tabindex="0" aria-expanded="${open}" style="padding:10px 0;border-bottom:1px solid #23272D;cursor:pointer">
+        <div class="row"><span style="font-size:14px;font-weight:600">${ANAT_NOM[M.m] || M.m} <span class="small" style="font-weight:400">${open ? '▴' : '▾'}</span></span><span style="font-size:13px;font-weight:700;color:${LV_COL[i]}">${LV_NOM[i]} · ${fr0(M.s)}</span></div>${nivScale(M.s, 6)}${det}</div>`;
+    }).join('');
+    return pdc + `<section class="card" style="padding:12px 8px 10px">
+        <div class="row" style="padding:0 6px"><span class="label">Mon niveau</span><span style="font-size:13px;font-weight:700;color:${LV_COL[gi]}">${LV_NOM[gi]} · ${fr0(G)}/100</span></div>
+        ${fig}
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:4px">${LV_NOM.map((l, k) => `<span class="small"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${LV_COL[k]};margin-right:4px"></span>${l}</span>`).join('')}</div>
+      </section>
+      <section class="card" style="padding:4px 14px 8px">${rows}
+        <p class="small" style="margin:10px 0 2px">Touche un muscle pour voir ses exercices. Meilleure série des 3 derniers mois, 1RM estimé (formule d'Epley) comparé à ton poids de corps. Barèmes indicatifs (homme). Tractions, dips, pompes : en répétitions.</p></section>`;
+  }
+
   let MU_VIEW = 'suivi';
   function viewMuscu(now) {
     const all = muscuSessions();
     if (!all.length) return `<section class="card" style="border-style:dashed"><div class="small">Détail des séances</div><p style="margin:6px 0 0;font-size:14px;color:var(--soft)">Le détail de tes séries (exercices, charges, répétitions) n'est pas encore arrivé. Dépose le fichier <b>cockpit-muscu-historique.json</b> sur ton Drive : il sera intégré à la prochaine synchro.</p></section>` + viewMuscuSimple(now);
-    const parts = [`<div class="seg" role="group" aria-label="Vue muscu" style="margin-top:0"><button data-muview="suivi" aria-pressed="${MU_VIEW === 'suivi'}">Mon suivi</button><button data-muview="prog" aria-pressed="${MU_VIEW === 'prog'}">Séances proposées</button></div>`];
+    const parts = [`<div class="seg" role="group" aria-label="Vue muscu" style="margin-top:0"><button data-muview="suivi" aria-pressed="${MU_VIEW === 'suivi'}">Mon suivi</button><button data-muview="prog" aria-pressed="${MU_VIEW === 'prog'}">Séances</button><button data-muview="niv" aria-pressed="${MU_VIEW === 'niv'}">Mon niveau</button></div>`];
     if (MU_VIEW === 'prog') return parts.join('') + viewProgramme(all);
+    if (MU_VIEW === 'niv') return parts.join('') + viewNiveau(all, now);
     const ws = weekStart(now), week = all.filter((S) => S.date >= ws);
     const last28 = all.filter((S) => S.date > new Date(now - 28 * DAY));
 
@@ -1489,6 +1576,8 @@
     v.querySelectorAll('[data-mutype]').forEach((b) => b.addEventListener('click', () => { MU_TYPE = b.dataset.mutype; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-mus]').forEach((b) => b.addEventListener('click', () => { MU_SESSION = b.dataset.mus; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     if (TAB === 'muscu' && DATA) wireMuscleImage(v, muscuSessions());
+    v.querySelectorAll('[data-pdc]').forEach((b) => b.addEventListener('click', () => { setPdc(Math.round((getPdc() + +b.dataset.pdc) * 2) / 2); const y = window.scrollY; render(); window.scrollTo(0, y); }));
+    v.querySelectorAll('[data-niv]').forEach((r) => { const go = () => { MU_NIV_OPEN = MU_NIV_OPEN === r.dataset.niv ? null : r.dataset.niv; const y = window.scrollY; render(); window.scrollTo(0, y); }; r.addEventListener('click', go); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
     const pick = v.querySelector('#mu-exo'); if (pick) pick.addEventListener('change', () => { MU_EXO = pick.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
     v.querySelectorAll('[data-prog]').forEach((b) => b.addEventListener('click', () => { PROG = b.dataset.prog; const y = window.scrollY; render(); window.scrollTo(0, y); }));
   }
