@@ -227,7 +227,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-02 · curl 21';
+  const APP_VERSION = '2026-12-03 · noms FR';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -897,7 +897,7 @@
       { e: 'Cable Woodchop', alt: ['Cable Wood Chop', 'Woodchop', 'Wood Chop', 'Cable Woodchopper', 'High To Low Cable Woodchop', 'Low To High Cable Woodchop', 'Standing Cable Woodchop'], label: 'Bûcheron à la poulie (par côté)', s: 3, r: [10, 12], muscles: ['Obliques', 'Abdominals'], departKg: 9, depart: 'Nouveau (obliques) : commence vers 9 kg, bras tendus, c\u2019est le buste qui tourne, pas les bras.' }
     ] },
     { id: 'B', titre: 'Séance B · Pecs, épaules, triceps', sous: 'Ton entraînement Garmin « Cockpit B »', exos: [
-      { e: 'Bench Press', alt: ['Barbell Bench Press'], s: 3, r: [8, 10], echauf: 'Échauffement : 1 × 10 à 40 kg.' },
+      { e: 'Bench Press', alt: ['Barbell Bench Press'], label: 'Développé couché à la barre', s: 3, r: [8, 10], echauf: 'Échauffement : 1 × 10 à 40 kg.' },
       { e: 'Smith Machine Incline Bench Press', alt: ['Smith Incline Bench Press'], s: 3, r: [8, 10] },
       { e: 'Flye', alt: ['Fly', 'Cable Flye', 'Cable Fly', 'Low Cable Fly Crossovers', 'Low Cable Crossover'], label: 'Écarté (croisé à la poulie basse)', s: 3, r: [12, 15], muscles: ['Chest', 'Shoulders'] },
       { e: 'Smith Machine Overhead Press', alt: ['Shoulder Press', 'Military Press', 'Overhead Press', 'Smith Machine Shoulder Press', 'Seated Smith Machine Shoulder Press'], label: 'Développé militaire à la Smith', s: 3, r: [8, 10], muscles: ['Shoulders', 'Triceps'] },
@@ -1018,7 +1018,7 @@
       const total = sum(P.exos, (x) => x.s);
       parts.push(`<section class="card">
         <div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">${esc(P.titre)}</div><div class="small" style="margin-top:2px">${esc(P.sous)} · ${total} séries · environ ${Math.round(total * 3.2)} min</div></div><div style="text-align:right"><span class="num" style="font-size:22px;color:var(--muscu)">${P.id}</span>${P.id === NEXT ? '<div style="font-size:10px;font-weight:700;color:#14101C;background:var(--muscu);border-radius:8px;padding:2px 6px;margin-top:2px">prochaine</div>' : ''}</div></div>
-        ${P.exos.map((x, xi) => { const pr = proposeCharge(x, all, P.id); const names = [x.e, ...(x.alt || [])]; const lastS = sessionsFor(x, all, P.id).find((S) => S.exos.some((y) => names.includes(y.e))); const shown = lastS ? lastS.exos.find((y) => names.includes(y.e)).e : x.e; return `<div class="act fiche-row" data-fiche="${P.id}|${xi}" role="button" tabindex="0" style="align-items:flex-start;cursor:pointer"><div class="main"><div class="name" style="white-space:normal">${esc(x.label || exoFr(shown))}${(window.FICHES || {})[P.id + ':' + x.e] ? ' <span class="fiche-i" aria-hidden="true">i</span>' : ''}</div><div class="meta" style="color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35">${x.echauf ? `<b style="color:var(--soft)">${esc(x.echauf)}</b> ` : ''}${esc(pr.why)}</div></div><div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">${x.s} × ${esc(pr.reps)}</div><div class="num" style="font-size:14px;color:${pr.up ? '#7EE2A8' : 'var(--soft)'}">${pr.kg != null ? fr1(pr.kg) + ' kg' + (x.unite ? ' ' + x.unite : '') + (pr.up ? ' ↑' : '') : (x.pdc ? 'PDC' : 'à tester')}</div></div></div>`; }).join('')}
+        ${P.exos.map((x, xi) => { const pr = proposeCharge(x, all, P.id); const names = [x.e, ...(x.alt || [])]; const lastS = sessionsFor(x, all, P.id).find((S) => S.exos.some((y) => names.includes(y.e))); const shown = lastS ? lastS.exos.find((y) => names.includes(y.e)).e : x.e; return `<div class="act fiche-row" data-fiche="${P.id}|${xi}" role="button" tabindex="0" style="align-items:flex-start;cursor:pointer"><div class="main"><div class="name" style="white-space:normal">${esc(x.label || (EXO_FR[shown] ? exoFr(shown) : exoFr(x.e)))}${(window.FICHES || {})[P.id + ':' + x.e] ? ' <span class="fiche-i" aria-hidden="true">i</span>' : ''}</div><div class="meta" style="color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35">${x.echauf ? `<b style="color:var(--soft)">${esc(x.echauf)}</b> ` : ''}${esc(pr.why)}</div></div><div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">${x.s} × ${esc(pr.reps)}</div><div class="num" style="font-size:14px;color:${pr.up ? '#7EE2A8' : 'var(--soft)'}">${pr.kg != null ? fr1(pr.kg) + ' kg' + (x.unite ? ' ' + x.unite : '') + (pr.up ? ' ↑' : '') : (x.pdc ? 'PDC' : 'à tester')}</div></div></div>`; }).join('')}
       </section>`);
     });
     parts.push(`<section class="card tips"><div style="font-size:13px;font-weight:700;color:var(--accent)">Comment l'utiliser</div>
