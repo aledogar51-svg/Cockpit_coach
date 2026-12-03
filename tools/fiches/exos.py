@@ -427,3 +427,12 @@ def iso_chest_press():
     # levier qui pivote en haut à l'arrière, disques accrochés près du pivot
     lever = lambda h, c: seg((40, 40), h, c, 5) + f'<circle cx="40" cy="40" r="15" fill="none" stroke="{c}" stroke-width="5"/><circle cx="40" cy="40" r="4" fill="{c}"/>'
     return svg(s + lever(a.ha, EQ2) + body(a, True) + lever(b.ha, EQ) + body(b, hi=('torso', 'ua')) + arrow((126, 66), (162, 64), -6))
+
+
+@ex
+def inverted_row():
+    # rowing inversé sous la barre de la Smith, corps gainé, talons au sol
+    s = floor() + seg((100, -8), (100, 160), EQ2, 3) + f'<circle cx="138" cy="62" r="6" fill="{EQ}"/>'
+    a = Pose((168, 124), torso=-165, hand=(138, 66), foot=(228, 158), kb=1, eb=1)
+    b = Pose((165, 108), torso=-155, hand=(138, 64), foot=(228, 158), kb=1, eb=-1)
+    return svg(s + body(a, True) + body(b, hi=('torso', 'ua')) + arrow((152, 132), (152, 104), 0, True))
