@@ -146,14 +146,19 @@ class WorkoutView extends WatchUi.View {
         if (phase == PH_SET) {
             finishSet();
         } else if (phase == PH_REPS) {
-            // poids du corps ou gainage : pas de charge à saisir
-            if (e["kg"] == null && lastKg[e["e"]] == null && kg == 0) {
+            // gainage chronométré : pas de charge ; sinon on peut toujours saisir une charge
+            // (lest au poids du corps, ou exercice sans charge prévue)
+            if (e["t"] == 1) {
                 saveSet();
             } else {
                 phase = PH_KG;
             }
         } else if (phase == PH_KG) {
-            phase = PH_KGD;
+            if (kg == 0) {
+                saveSet();      // 0 = poids du corps : pas de demi-kilo à régler
+            } else {
+                phase = PH_KGD;
+            }
         } else if (phase == PH_KGD) {
             saveSet();
         } else if (phase == PH_REST) {
@@ -185,6 +190,40 @@ class WorkoutView extends WatchUi.View {
             si = 0;
         }
         startSet();
+    }
+
+    // START > Retour en arrière : annule la dernière étape (BACK appuyé par erreur)
+    function canUndo() as Boolean {
+        return phase != PH_SET || results.size() > 0;
+    }
+
+    function undo() as Void {
+        if (phase == PH_KGD) {
+            phase = PH_KG;
+        } else if (phase == PH_KG) {
+            phase = PH_REPS;
+        } else if (phase == PH_REPS) {
+            phase = PH_SET;          // la série n'était pas finie : son chrono continue
+            restOn = false;
+        } else if (phase == PH_REST) {
+            // on reprend la saisie de la série qui vient d'être enregistrée
+            var r = results[results.size() - 1] as Array;
+            results = results.slice(0, results.size() - 1);
+            reps = r[2] as Number;
+            kg = r[1] == null ? 0.0 : (r[1] as Numeric).toFloat();
+            phase = PH_REPS;
+        } else if (results.size() > 0) {
+            // série lancée par erreur : retour au repos de la série d'avant (le chrono de repos n'a pas bougé)
+            if (si > 0) {
+                si -= 1;
+            } else if (ei > 0) {
+                ei -= 1;
+                si = ((exos[ei] as Dictionary)["s"] as Number) - 1;
+            }
+            phase = PH_REST;
+            restOn = true;
+        }
+        WatchUi.requestUpdate();
     }
 
     function gotoExercise(d as Number) as Void {
@@ -250,6 +289,9 @@ class WorkoutView extends WatchUi.View {
     function openMenu() as Void {
         var m = new WatchUi.Menu2({ :title => "Séance " + S["id"].toString() });
         m.addItem(new WatchUi.MenuItem("Reprendre", null, :resume, {}));
+        if (canUndo()) {
+            m.addItem(new WatchUi.MenuItem("Retour en arrière", "annule le dernier BACK", :undo, {}));
+        }
         m.addItem(new WatchUi.MenuItem("Exercice suivant", null, :next, {}));
         m.addItem(new WatchUi.MenuItem("Exercice précédent", null, :prev, {}));
         m.addItem(new WatchUi.MenuItem("Terminer et enregistrer", null, :save, {}));
@@ -258,7 +300,9 @@ class WorkoutView extends WatchUi.View {
     }
 
     function onMenuChoice(id) as Void {
-        if (id == :next) {
+        if (id == :undo) {
+            undo();
+        } else if (id == :next) {
             gotoExercise(1);
         } else if (id == :prev) {
             gotoExercise(-1);
@@ -331,9 +375,15 @@ class WorkoutView extends WatchUi.View {
                 ns = 0;
             }
             dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.67, Graphics.FONT_XTINY, "Ensuite", c);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.75, Graphics.FONT_TINY, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), c);
+            dc.drawText(w / 2, h * 0.645, Graphics.FONT_XTINY, "Ensuite", c);
+            fitTextF(dc, h * 0.72, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), Graphics.COLOR_WHITE, [Graphics.FONT_TINY, Graphics.FONT_XTINY]);
+            if (ns == 0) {
+                // on change d'exercice : sa charge et son objectif
+                dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(w / 2, h * 0.80, Graphics.FONT_XTINY, targetLine(nx), c);
+            } else {
+                fitTextF(dc, h * 0.80, nextExoText(), MUTED, [Graphics.FONT_XTINY]);
+            }
             return;
         }
 
@@ -345,20 +395,31 @@ class WorkoutView extends WatchUi.View {
 
         if (phase == PH_SET) {
             // charge et objectif sur la même ligne : « 61,5 kg x 8-10 »
-            var target = fmtKg(e["kg"]);
-            var k = lastKg[e["e"]];
-            if (k != null) {
-                target = fmtKg(k);
-            }
-            var line = (target.equals("PDC") ? "PDC" : target + " kg") + "  x " + fmtRange(e);
+            var line = targetLine(e);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.56, Graphics.FONT_MEDIUM, line, c);
             if (e["t"] == 1) {
                 // gainage : la durée tenue reste utile
                 var el = (System.getTimer() - setStart) / 1000;
-                dc.drawText(w / 2, h * 0.72, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
+                dc.drawText(w / 2, h * 0.70, Graphics.FONT_NUMBER_MILD, fmtTime(el), c);
             }
+            fitTextF(dc, h * 0.81, nextExoText(), MUTED, [Graphics.FONT_XTINY]);
         }
+    }
+
+    // « 52 kg x 12-15 » (ou « PDC x 10-15 ») pour un exercice
+    function targetLine(x as Dictionary) as String {
+        var k = lastKg[x["e"]];
+        var t = fmtKg(k != null ? k : x["kg"]);
+        return (t.equals("PDC") ? "PDC" : t + " kg") + " x " + fmtRange(x);
+    }
+
+    // l'exercice d'après
+    function nextExoText() as String {
+        if (ei >= exos.size() - 1) {
+            return "Dernier exercice";
+        }
+        return "Puis : " + (exos[ei + 1] as Dictionary)["n"].toString();
     }
 
     // grand chiffre ; la partie « ,5 » est écrite à part (les polices de chiffres n'ont pas toujours la virgule)

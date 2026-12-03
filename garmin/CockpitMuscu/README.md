@@ -46,7 +46,7 @@ Les commandes sont les mêmes que pour l'activité Musculation native :
 | Accueil | quitter | changer de séance | commencer |
 | Série en cours | série finie | — | menu (pause) |
 | Répétitions | valider | +1 / −1 (gainage : ±5 s) | menu |
-| Charge (kg) | passer au demi-kilo | ±1 kg | menu |
+| Charge (kg) | passer au demi-kilo (à 0 kg : valider, poids du corps) | ±1 kg | menu |
 | Demi-kilo | valider | ,0 ↔ ,5 | menu |
 | Repos | série suivante | — | menu |
 
@@ -58,6 +58,9 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Le temps de repos est celui du programme : glisser ne le change pas pendant le repos.
 - Le repos se décompte. À zéro, la montre vibre et le chrono passe en rouge avec un « - » tant que tu n'as pas appuyé sur BACK.
 - Pendant la série, la charge et l'objectif sont sur une seule ligne. Aucun chrono, sauf pour le gainage.
+- La charge se saisit pour tous les exercices, sauf le gainage chronométré. Au poids du corps, laisse 0 kg ; mets le lest si tu en ajoutes.
+- START > **Retour en arrière** annule le dernier BACK : série lancée par erreur → retour au repos ; repos → retour à la saisie de la série ; saisie → étape d'avant.
+- En bas de l'écran de série : l'exercice d'après. Au repos : la série suivante, puis l'exercice d'après, ou la charge et l'objectif du prochain exercice quand on en change.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.
 - Les répétitions sont préremplies avec l'objectif, puis avec ta série d'avant. La charge est préremplie avec la charge du jour.
 
