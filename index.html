@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · image des muscles';
+  const APP_VERSION = '2026-12-03 · image des muscles (2)';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1262,14 +1262,23 @@
       ${statSvg}
     </svg>`;
   }
-  function muscleImagePNG(S) {
+  // les dessins (fiches.js) : si une ancienne version est restée en cache, on recharge la dernière
+  function ensureAnatomy() {
+    if (window.ANATOMY && Object.values(window.FICHES || {}).some((f) => f.mp)) return Promise.resolve();
+    return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'fiches.js?t=' + Date.now(); sc.onload = ok; sc.onerror = () => ko(new Error('fiches.js introuvable')); document.head.appendChild(sc); });
+  }
+  function svgToPNG(svg, viaBlob) {
     return new Promise((ok, ko) => {
-      const svg = muscleImageSVG(S); if (!svg) return ko(new Error('dessins absents'));
-      const img = new Image();
-      img.onload = () => { const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; c.getContext('2d').drawImage(img, 0, 0); c.toBlob((b) => (b ? ok(b) : ko(new Error('png'))), 'image/png'); };
-      img.onerror = () => ko(new Error('svg'));
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const img = new Image(), url = viaBlob ? URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })) : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      img.onload = () => { try { const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; c.getContext('2d').drawImage(img, 0, 0); c.toBlob((b) => (b ? ok(b) : ko(new Error('conversion PNG'))), 'image/png'); } catch (e) { ko(e); } finally { if (viaBlob) URL.revokeObjectURL(url); } };
+      img.onerror = () => { if (viaBlob) URL.revokeObjectURL(url); ko(new Error('lecture du dessin')); };
+      img.src = url;
     });
+  }
+  async function muscleImagePNG(S) {
+    await ensureAnatomy();
+    const svg = muscleImageSVG(S); if (!svg) throw new Error('dessins absents');
+    try { return await svgToPNG(svg, false); } catch (e) { return svgToPNG(svg, true); }
   }
   function muscleImageCard(all) {
     const list = all.slice(0, 8); if (!list.length) return '';
@@ -1293,7 +1302,7 @@
       MU_IMG_BLOB = b; if (MU_IMG_URL) URL.revokeObjectURL(MU_IMG_URL); MU_IMG_URL = URL.createObjectURL(b);
       prev.innerHTML = `<img src="${MU_IMG_URL}" alt="Muscles travaillés" style="width:100%;height:100%;object-fit:contain;display:block">`;
       bE.disabled = false; bS.disabled = false;
-    }).catch(() => { prev.textContent = "Impossible de créer l'image sur cet appareil."; });
+    }).catch((e) => { prev.textContent = `Impossible de créer l'image (${e && e.message ? e.message : 'erreur'}). Ferme et rouvre Cockpit, puis réessaie.`; });
     sel.addEventListener('change', () => { MU_IMG = sel.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
     bE.addEventListener('click', () => { if (!MU_IMG_URL) return; const a = document.createElement('a'); a.href = MU_IMG_URL; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); });
     bS.addEventListener('click', async () => {

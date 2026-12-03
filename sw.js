@@ -1,10 +1,10 @@
 // Cockpit – service worker : rend l'appli installable et utilisable hors connexion.
 // Ne met JAMAIS en cache les appels Google (connexion, Drive) : seules les pièces de l'appli sont gardées.
-const VERSION = 'cockpit-v48';
+const VERSION = 'cockpit-v49';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './fiches.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
 
   // Fichiers de l'appli : réseau d'abord (toujours la dernière version), cache si hors connexion
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((r) => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return r; })
       .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
   );
