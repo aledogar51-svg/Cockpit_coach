@@ -34,6 +34,10 @@ class WorkoutView extends WatchUi.View {
     var setStart = 0;      // System.getTimer() au début de la série
     var restEnd = 0;       // System.getTimer() de fin du repos
     var restBuzzed = false; // vibration de fin de repos déjà faite
+    var restPre = false;    // vibration 15 s avant la fin du repos déjà faite
+    var restLen = 0;        // durée du repos en cours (s)
+    var sideBuzz = 0;       // gainage par côté : 1 = vibration « change de côté » faite, 2 = fin d'objectif
+    var extra = [];         // séries en plus par exercice
     var restOn = false;    // le repos tourne (il démarre dès la fin de la série)
     var results = [];      // [ [nom Strava, kg, reps], ... ] une ligne par série
     var resEi = [];        // exercice de chaque ligne de results
@@ -55,6 +59,7 @@ class WorkoutView extends WatchUi.View {
         exos = S["x"] as Array;
         for (var i = 0; i < exos.size(); i++) {
             setsDone.add(0);
+            extra.add(0);
         }
         timer = new Timer.Timer();
         startSet();
@@ -78,9 +83,30 @@ class WorkoutView extends WatchUi.View {
     }
 
     function onTick() as Void {
-        if (restOn && !restBuzzed && System.getTimer() >= restEnd) {
+        var now = System.getTimer();
+        if (restOn && !restPre && restLen > 15 && now >= restEnd - 15000) {
+            restPre = true;
+            tick();          // plus que 15 s de repos
+        }
+        if (restOn && !restBuzzed && now >= restEnd) {
             restBuzzed = true;
+            restPre = true;
             buzz();
+        }
+        // gainage par côté : vibration courte pour changer de côté à l'objectif d'un côté, longue à l'objectif total
+        if (phase == PH_SET) {
+            var e = ex();
+            if (e["sd"] == 1 && e["tg"] != null) {
+                var tg = e["tg"] as Number;
+                var el = (now - setStart) / 1000;
+                if (sideBuzz == 0 && el >= tg) {
+                    sideBuzz = 1;
+                    tick();
+                } else if (sideBuzz == 1 && el >= 2 * tg) {
+                    sideBuzz = 2;
+                    buzz();
+                }
+            }
         }
         WatchUi.requestUpdate();
     }
@@ -92,7 +118,13 @@ class WorkoutView extends WatchUi.View {
     function startSet() as Void {
         phase = PH_SET;
         restOn = false;
+        sideBuzz = 0;
         setStart = System.getTimer();
+    }
+
+    // séries à faire sur l'exercice : prévues + séries en plus demandées
+    function setsOf(i as Number) as Number {
+        return ((exos[i] as Dictionary)["s"] as Number) + (extra[i] as Number);
     }
 
     // START pendant la série : la série est finie, on passe à la saisie
@@ -111,7 +143,9 @@ class WorkoutView extends WatchUi.View {
         // le repos démarre tout de suite, pendant la saisie des répétitions et de la charge
         restOn = true;
         restBuzzed = false;
-        restEnd = System.getTimer() + (e["rp"] as Number) * 1000;
+        restPre = false;
+        restLen = e["rp"] as Number;
+        restEnd = System.getTimer() + restLen * 1000;
     }
 
     function isEdit() as Boolean {
@@ -175,7 +209,11 @@ class WorkoutView extends WatchUi.View {
 
     function saveSet() as Void {
         var e = ex();
-        results.add([e["e"], kg > 0 ? kg : null, reps]);
+        var rv = reps;
+        if (e["sd"] == 1) {
+            rv = (reps + 1) / 2;   // gainage par côté : la durée totale couvre les deux côtés
+        }
+        results.add([e["e"], kg > 0 ? kg : null, rv]);
         resEi.add(ei);
         setsDone[ei] = (setsDone[ei] as Number) + 1;
         if (kg > 0) {
@@ -202,7 +240,7 @@ class WorkoutView extends WatchUi.View {
 
     // il reste des séries à faire sur cet exercice
     function isPending(i as Number) as Boolean {
-        return (setsDone[i] as Number) < ((exos[i] as Dictionary)["s"] as Number);
+        return (setsDone[i] as Number) < setsOf(i);
     }
 
     function pendingCount() as Number {
@@ -245,7 +283,7 @@ class WorkoutView extends WatchUi.View {
             results = results.slice(0, results.size() - 1);
             resEi = resEi.slice(0, resEi.size() - 1);
             setsDone[ei] = (setsDone[ei] as Number) - 1;
-            reps = r[2] as Number;
+            reps = (r[2] as Number) * (ex()["sd"] == 1 ? 2 : 1);   // gainage par côté : on revient au temps total
             kg = r[1] == null ? 0.0 : (r[1] as Numeric).toFloat();
             phase = PH_REPS;
         } else if (results.size() > 0) {
@@ -327,6 +365,9 @@ class WorkoutView extends WatchUi.View {
         if (canUndo()) {
             m.addItem(new WatchUi.MenuItem("Retour en arrière", "annule le dernier BACK", :undo, {}));
         }
+        if (phase == PH_REST && restOn && !isPending(ei)) {
+            m.addItem(new WatchUi.MenuItem("Série en plus", (exos[ei] as Dictionary)["n"].toString(), :extra, {}));
+        }
         m.addItem(new WatchUi.MenuItem("Exercice suivant", null, :next, {}));
         m.addItem(new WatchUi.MenuItem("Exercice précédent", null, :prev, {}));
         m.addItem(new WatchUi.MenuItem("Terminer et enregistrer", null, :save, {}));
@@ -337,6 +378,9 @@ class WorkoutView extends WatchUi.View {
     function onMenuChoice(id) as Void {
         if (id == :undo) {
             undo();
+        } else if (id == :extra) {
+            extra[ei] = (extra[ei] as Number) + 1;   // BACK lancera une série de plus du même exercice
+            WatchUi.requestUpdate();
         } else if (id == :next) {
             gotoExercise(1);
         } else if (id == :prev) {
@@ -418,7 +462,7 @@ class WorkoutView extends WatchUi.View {
             }
             dc.setColor(back ? SUM_ORANGE_W : MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.645, Graphics.FONT_XTINY, back ? "Exercice sauté" : "Ensuite", c);
-            fitTextF(dc, h * 0.72, nx["n"].toString() + " " + (ns + 1).toString() + "/" + nx["s"].toString(), Graphics.COLOR_WHITE, [Graphics.FONT_TINY, Graphics.FONT_XTINY]);
+            fitTextF(dc, h * 0.72, nx["n"].toString() + " " + (ns + 1).toString() + "/" + setsOf(newEx ? upcoming() : ei).toString(), Graphics.COLOR_WHITE, [Graphics.FONT_TINY, Graphics.FONT_XTINY]);
             if (newEx) {
                 // on change d'exercice : sa charge et son objectif
                 dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
@@ -433,7 +477,8 @@ class WorkoutView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         fitText(dc, h * 0.27, e["n"].toString(), Graphics.COLOR_WHITE);
         dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.38, Graphics.FONT_TINY, "Série " + (si + 1).toString() + " / " + e["s"].toString(), c);
+        var ps = e["s"] as Number;
+        dc.drawText(w / 2, h * 0.38, Graphics.FONT_TINY, si >= ps ? "Série en plus " + (si + 1).toString() : "Série " + (si + 1).toString() + " / " + ps.toString(), c);
 
         if (phase == PH_SET) {
             // charge et objectif sur la même ligne : « 61,5 kg x 8-10 »
@@ -451,6 +496,9 @@ class WorkoutView extends WatchUi.View {
 
     // « 52 kg x 12-15 » (ou « PDC x 10-15 ») pour un exercice
     function targetLine(x as Dictionary) as String {
+        if (x["sd"] == 1 && x["tg"] != null) {
+            return "Objectif 2 x " + x["tg"].toString() + " s";   // gainage : un côté puis l'autre
+        }
         var k = lastKg[x["e"]];
         var t = fmtKg(k != null ? k : x["kg"]);
         return (t.equals("PDC") ? "PDC" : t + " kg") + " x " + fmtRange(x);
@@ -586,7 +634,7 @@ class WorkoutView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var total = 0;
         for (var i = 0; i < exos.size(); i++) {
-            total += (exos[i] as Dictionary)["s"] as Number;
+            total += setsOf(i);
         }
         var done = results.size();
         var vol = 0.0;
@@ -600,7 +648,7 @@ class WorkoutView extends WatchUi.View {
         // fin estimée : 35 s par série, 2 min de repos entre deux séries, 4 min entre deux exercices
         var e0 = exos[ei] as Dictionary;
         var inSet = phase == PH_SET;
-        var rc = (e0["s"] as Number) - si - (inSet ? 0 : 1);   // séries restantes de l'exercice en cours
+        var rc = setsOf(ei) - si - (inSet ? 0 : 1);   // séries restantes de l'exercice en cours
         if (rc < 0) {
             rc = 0;
         }
@@ -615,7 +663,7 @@ class WorkoutView extends WatchUi.View {
             if (n == ei || !isPending(n)) {
                 continue;
             }
-            var sn = ((exos[n] as Dictionary)["s"] as Number) - (setsDone[n] as Number);
+            var sn = setsOf(n) - (setsDone[n] as Number);
             var trans = 240;
             if (firstN && rc == 0 && !inSet) {
                 trans = 240 - sinceSet;       // changement d'exercice déjà entamé

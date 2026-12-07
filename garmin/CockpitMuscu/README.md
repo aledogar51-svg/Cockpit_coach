@@ -60,6 +60,9 @@ Toucher l'écran ne fait rien, pour éviter les erreurs pendant la séance. Les 
 - Pendant la série, la charge et l'objectif sont sur une seule ligne. Aucun chrono, sauf pour le gainage.
 - La charge se saisit pour tous les exercices, sauf le gainage chronométré. Au poids du corps, laisse 0 kg ; mets le lest si tu en ajoutes.
 - START > **Exercice suivant** met l'exercice en cours de côté (machine prise) : ses séries restantes sont gardées. Après chaque exercice fini, la montre passe au prochain pas encore fait ; à la fin du plan, elle revient aux exercices sautés (« Exercice sauté » au repos). START > **Exercice précédent** revient au plus proche exercice pas fini. La séance se termine quand tout est fait, ou par START > Terminer et enregistrer.
+- Repos : vibration courte 15 s avant la fin, longue à la fin.
+- START > **Série en plus** (au repos après la dernière série d'un exercice) : une série de plus du même exercice. Elle compte dans le volume, pas dans l'objectif.
+- Gainage latéral : l'objectif est affiché « 2 x 60 s » (un côté puis l'autre) ; vibration courte à l'objectif d'un côté pour changer, longue à la fin. On valide le temps total, la montre envoie le temps par côté.
 - START > **Retour en arrière** annule le dernier BACK : série lancée par erreur → retour au repos ; repos → retour à la saisie de la série ; saisie → étape d'avant.
 - En bas de l'écran de série : l'exercice d'après. Au repos : la série suivante, puis l'exercice d'après, ou la charge et l'objectif du prochain exercice quand on en change.
 - Le menu propose : Reprendre, Exercice suivant, Exercice précédent, Terminer et enregistrer, Abandonner.

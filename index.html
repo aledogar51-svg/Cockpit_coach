@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-03 · pompes piquées';
+  const APP_VERSION = '2026-12-07 · séries en plus, 3 séances, fiche détail';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -828,6 +828,7 @@
 
   // Séances de muscu avec détail, de la plus récente à la plus ancienne
   function muscuSessions() {
+    fixLegacyMuscu();
     // les exercices enregistrés par la montre portent les noms du programme : on leur donne leurs muscles
     DATA.exercises = DATA.exercises || {};
     PROGRAMME.forEach((P) => P.exos.forEach((x) => { if (x.muscles && !DATA.exercises[x.e]) DATA.exercises[x.e] = x.muscles; }));
@@ -925,7 +926,7 @@
       { e: 'Dumbbell Shrug', alt: ['Shrug', 'Barbell Shrug'], label: 'Shrug aux haltères', s: 3, r: [12, 15], inc: 2, unite: 'par haltère', muscles: ['Trapezius'], depart: 'Nouveau : épaules vers les oreilles, sans rouler, commence vers 24 kg par haltère.', departKg: 24 },
       { e: '21s Bicep Curl', alt: ['21s Biceps Curl', '21s', 'Bicep 21s', 'Biceps 21s', 'Ez Bar 21s', 'EZ Bar 21s Curl', 'Barbell 21s', '21 Curls'], label: 'Curl 21 à la barre EZ (debout)', s: 3, r: [21, 21], muscles: ['Biceps'], depart: 'Nouveau : debout à la barre EZ, 7 bas + 7 haut + 7 complètes, commence à 20 kg.', departKg: 20 },
       { e: 'Hammer Curl', alt: ['Dumbbell Hammer Curl'], label: 'Curl marteau', s: 3, r: [10, 12], inc: 2, unite: 'par haltère', muscles: ['Biceps', 'Forearms'], depart: 'Nouveau : commence vers 14 kg par haltère.', departKg: 14 },
-      { e: 'Side Plank', alt: ['Side Plank Hold'], label: 'Gainage latéral (par côté)', s: 3, r: [30, 60], unit: 's', pdc: true, muscles: ['Abdominals'] }
+      { e: 'Side Plank', alt: ['Side Plank Hold'], label: 'Gainage latéral (par côté)', s: 3, r: [30, 60], unit: 's', pdc: true, cote: true, muscles: ['Abdominals'] }
     ] },
     { id: 'D', titre: 'Séance D · Pecs, épaules, bras', sous: 'Poussée + bras · haltères, banc, barre de traction', exos: [
       { e: 'Dumbbell Bench Press', alt: ['Flat Dumbbell Bench Press'], label: 'Développé couché aux haltères', s: 4, r: [8, 10], inc: 2, unite: 'par haltère' },
@@ -959,29 +960,54 @@
     if (ex.depuis) all = all.filter((x) => x.date >= new Date(ex.depuis + 'T00:00:00'));
     const S = all.find((x) => x.exos.some((y) => names.includes(y.e)));
     const unit = ex.unit || 'reps';
+    const NEED = 3;   // séances d'affilée à l'objectif avant d'augmenter
+    const hist = all.filter((x) => x.exos.some((y) => names.includes(y.e)));   // de la plus récente à la plus ancienne
     if (ex.pdc) {
+      // poids du corps / gainage : c'est l'objectif (répétitions ou secondes) qui monte, de 2 reps ou 10 s
+      const stepR = ex.unit === 's' ? 10 : 2;
+      let off = 0, streak = 0, raised = false;
+      hist.slice().reverse().forEach((H) => {
+        const P = plannedSets(ex, H);
+        const ok = P.length >= ex.s && P.every((t) => t.r >= ex.r[1] + off);
+        streak = ok ? streak + 1 : 0; raised = false;
+        if (streak >= NEED) { off += stepR; streak = 0; raised = true; }
+      });
+      const lo = ex.r[0] + off, hi = ex.r[1] + off, u = ex.unit === 's' ? ' s' : '';
       const last = S ? S.exos.find((y) => names.includes(y.e)) : null;
-      return { kg: null, reps: `${ex.r[0]}–${ex.r[1]}${ex.unit === 's' ? ' s' : ''}`, why: last ? `Dernière fois : ${Math.round(last.reps / last.sets)} ${unit} en moyenne (${S.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}).` : (ex.unit === 's' ? `Nouveau : tiens ${ex.r[0]} à ${ex.r[1]} s, corps bien aligné.` : `Nouveau : au poids du corps, fais le maximum de répétitions propres (objectif ${ex.r[0]}–${ex.r[1]}).`) };
+      const P0 = S ? plannedSets(ex, S) : [];
+      const avg = P0.length ? Math.round(P0.reduce((t, x) => t + x.r, 0) / P0.length) : (last ? Math.round(last.reps / last.sets) : 0);
+      const dd = S ? S.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '';
+      let why = last ? `Dernière fois : ${avg}${u || ' ' + unit} en moyenne${ex.cote ? ' par côté' : ''} (${dd}).` : (ex.unit === 's' ? `Nouveau : tiens ${lo} à ${hi} s${ex.cote ? ' par côté' : ''}, corps bien aligné.` : `Nouveau : au poids du corps, fais le maximum de répétitions propres (objectif ${lo}–${hi}).`);
+      if (raised) why += ` Objectif relevé à ${lo}–${hi}${u} après ${NEED} séances au maximum.`;
+      else if (streak) why += ` Objectif atteint ${fois(streak)} sur ${NEED} : on monte l'objectif ${streak === NEED - 1 ? 'après la prochaine si tu le refais' : 'après ' + NEED + ' séances d\'affilée'}.`;
+      return { kg: null, reps: `${lo}–${hi}${u}`, lo, hi, why, up: raised };
     }
-    if (!S && ex.depart) return { kg: ex.departKg ?? null, reps: `${ex.r[0]}–${ex.r[1]}`, why: ex.depart };
-    if (!S) return { kg: null, reps: `${ex.r[0]}–${ex.r[1]}`, why: `Nouveau : choisis une charge qui permet ${ex.r[1]} répétitions propres (pour les avant-bras, commence léger, barre seule ou 15–20 kg).` };
-    const raw = (DATA.muscu[S.id].sets || []).filter((x) => names.includes(x[0])).map(([, kg, r, n]) => ({ kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0, n: n || 1 })).filter((x) => x.kg != null);
+    const R = { lo: ex.r[0], hi: ex.r[1], reps: `${ex.r[0]}–${ex.r[1]}` };
+    if (!S && ex.depart) return { ...R, kg: ex.departKg ?? null, why: ex.depart };
+    if (!S) return { ...R, kg: null, why: `Nouveau : choisis une charge qui permet ${ex.r[1]} répétitions propres (pour les avant-bras, commence léger, barre seule ou 15–20 kg).` };
+    const raw = plannedSets(ex, S).filter((x) => x.kg != null);
     const dd = S.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-    if (!raw.length) return { kg: ex.departKg ?? null, reps: `${ex.r[0]}–${ex.r[1]}`, why: `Dernière fois le ${dd}, sans charge enregistrée.` + (ex.departKg ? ` Repars à ${fr1(ex.departKg)} kg.` : '') };
+    if (!raw.length) return { ...R, kg: ex.departKg ?? null, why: `Dernière fois le ${dd}, sans charge enregistrée.` + (ex.departKg ? ` Repars à ${fr1(ex.departKg)} kg.` : '') };
     const ok = raw.filter((x) => x.r >= ex.r[0]);
     const W = Math.max(...(ok.length ? ok : raw).map((x) => x.kg));
     const atW = raw.filter((x) => x.kg === W), minR = Math.min(...atW.map((x) => x.r)), maxR = Math.max(...atW.map((x) => x.r));
     const lastTxt = `Dernière fois (${dd}) : ${fr1(W)} kg × ${minR === maxR ? minR : minR + '–' + maxR}`;
-    if (minR >= ex.r[1]) {
-      // Toutes les séries au maximum de répétitions : on augmente
+    // séances d'affilée (les plus récentes) où toutes les séries prévues sont à W kg ou plus et au maximum de répétitions
+    let streak = 0;
+    for (const H of hist) {
+      const P = plannedSets(ex, H);
+      if (P.length >= ex.s && P.every((t) => t.kg != null && t.kg >= W && t.r >= ex.r[1])) streak++; else break;
+    }
+    if (streak >= NEED) {
       let next;
       if (names.some((n) => /machine|cable|pulldown|pressdown|pushdown|seated.*row/i.test(n))) {
         const seen = [...new Set(all.flatMap((x) => (DATA.muscu[x.id].sets || []).filter((y) => names.includes(y[0])).map((y) => +y[1])))].filter((v) => v > W).sort((a, b) => a - b);
         next = seen.length && (seen[0] <= W * 1.15 || seen[0] - W <= 2.5) ? seen[0] : W + 2.5;
       } else next = W + (ex.inc || (/dumbbell/i.test(ex.e) ? 2 : 2.5));
-      return { kg: next, reps: `${ex.r[0]}–${ex.r[1]}`, why: `${lastTxt}. Toutes tes séries au maximum : on monte à ${fr1(next)} kg.`, up: true };
+      return { ...R, kg: next, why: `${lastTxt}. Objectif atteint ${NEED} séances d'affilée : on monte à ${fr1(next)} kg.`, up: true };
     }
-    return { kg: W, reps: `${ex.r[0]}–${ex.r[1]}`, why: `${lastTxt}. Vise ${ex.r[1]} répétitions sur chaque série avant d'augmenter.` };
+    if (streak) return { ...R, kg: W, why: `${lastTxt}. Objectif atteint ${fois(streak)} sur ${NEED} d'affilée : on reste à ${fr1(W)} kg, on monte ${streak === NEED - 1 ? 'après la prochaine si tu le refais' : 'après ' + NEED + ' séances au maximum'}.` };
+    return { ...R, kg: W, why: `${lastTxt}. Vise ${ex.r[1]} répétitions sur chaque série prévue, ${NEED} séances d'affilée, avant d'augmenter.` };
   }
 
   // Projection : séries par muscle et ratio si le programme est suivi 1 fois par semaine
@@ -1071,6 +1097,22 @@
   }
   function fmtRest(v) { return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); }
   // Ce que tu as fait la dernière fois sur cet exercice, dans la même séance (pour l'écran 4 de la montre)
+  // jusqu'au 07/12/2026, la montre envoyait la durée totale du gainage latéral (deux côtés) : on la ramène à un côté
+  function fixLegacyMuscu() {
+    Object.values(DATA.muscu || {}).forEach((w) => {
+      if (w.src !== 'montre' || w.fixCote || !(w.date <= '2026-12-07')) return;
+      (w.sets || []).forEach((x) => { if (x[0] === 'Side Plank' && +x[2] > 0) x[2] = Math.round(+x[2] / 2); });
+      w.fixCote = true;
+    });
+  }
+  // séries prévues d'un exercice dans une séance (les séries en plus, au-delà de ex.s, ne comptent pas pour l'objectif)
+  function plannedSets(ex, S) {
+    const names = [ex.e, ...(ex.alt || [])], out = [];
+    ((DATA.muscu[S.id] || {}).sets || []).forEach(([e, kg, r, n]) => { if (names.includes(e)) for (let i = 0; i < (n || 1); i++) out.push({ kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0 }); });
+    return out.slice(0, ex.s);
+  }
+  const fois = (n) => `${n} séance${n > 1 ? 's' : ''}`;
+
   function lastSetsText(S, x) {
     if (!S) return null;
     const names = [x.e, ...(x.alt || [])], raw = ((DATA.muscu || {})[S.id] || {}).sets || [];
@@ -1100,7 +1142,7 @@
         id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
         pd: L ? L.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null,
         pvt: L && L.S ? Math.round(L.S.vol) : null,
-        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); return { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: x.r[0], hi: x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0 }; }),
+        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); return { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: pr.lo ?? x.r[0], hi: pr.hi ?? x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0, sd: x.cote ? 1 : 0, tg: x.cote ? (pr.hi ?? x.r[1]) : null }; }),
       }; }),
     };
   }
@@ -1243,7 +1285,7 @@
         <clipPath id="cb${i}"><rect x="${bx}" y="${y - 9}" width="${bw}" height="18" rx="9"/></clipPath>
         <g clip-path="url(#cb${i})"><rect x="${bx}" y="${y - 9}" width="${wa}" height="18" fill="${P1}"/><rect x="${bx + wa}" y="${y - 9}" width="${wb}" height="18" fill="${P2}"/></g>
         <text x="1004" y="${y + 9}" font-size="27" text-anchor="end" fill="${MUT}"><tspan fill="${INK}" font-weight="600">${a}</tspan> + ${b}</text>`; }).join('');
-    const dur = S.dur ? `${Math.round(S.dur / 60)} min` : '–';
+    const dur = S.dur ? (S.dur >= 3600 ? `${Math.floor(S.dur / 3600)} h ${String(Math.round((S.dur % 3600) / 60)).padStart(2, '0')}` : `${Math.round(S.dur / 60)} min`) : '–';
     const stats = [['SÉRIES', fr0(S.sets)], ['VOLUME', S.vol ? fr1(S.vol / 1000) + ' t' : '–'], ['DURÉE', dur], ['EXERCICES', String(S.exos.length)]];
     const statSvg = stats.map(([k, v], i) => { const x = [76, 312, 568, 824][i], anc = 'start';
       return `<text x="${x}" y="1218" font-size="24" fill="${MUT}" text-anchor="${anc}">${k}</text><text x="${x}" y="1272" font-size="46" font-weight="700" fill="${INK}" text-anchor="${anc}">${v}</text>`; }).join('');
@@ -1284,35 +1326,88 @@
     const svg = muscleImageSVG(S); if (!svg) throw new Error('dessins absents');
     try { return await svgToPNG(svg, false); } catch (e) { return svgToPNG(svg, true); }
   }
+  // fiche détail de la séance (2e image pour Strava) : exercices, séries, charges, volume
+  function progExo(e) { for (const P of PROGRAMME) for (const x of P.exos) if ([x.e, ...(x.alt || [])].includes(e)) return x; return null; }
+  function seanceDetailSVG(S) {
+    const INK = '#14171A', MUT = '#6B7480', BG = '#F6F7F9', TRACK = '#E3E6EA', P1 = '#7C4DFF';
+    const raw = ((DATA.muscu || {})[S.id] || {}).sets || [], order = [], by = {};
+    raw.forEach(([e, kg, r, n]) => { if (!by[e]) { by[e] = []; order.push(e); } for (let i = 0; i < (n || 1); i++) by[e].push([kg == null || +kg === 0 ? null : +kg, +r || 0]); });
+    const L = seanceLetter(S), P = L && PROGRAMME.find((x) => x.id === L);
+    const titre = P ? P.titre.replace(/^Séance [A-D] · /, '') : 'Séance de musculation';
+    let jour = S.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); jour = jour[0].toUpperCase() + jour.slice(1);
+    const tSize = Math.min(68, Math.floor(928 / (titre.length * 0.56)));
+    const n = Math.max(order.length, 1), top = 268, rowH = Math.min(86, Math.floor(880 / n));
+    let vol = 0, nser = 0, rows = '';
+    order.forEach((e, i) => {
+      const x = progExo(e), F = ficheOfExo(e), sets = by[e], planned = x ? x.s : sets.length;
+      const nom = ((F && F.nom) || (x && x.label) || exoFr(e)).replace(/\s*\(par côté\)$/, ''), timed = x && x.unit === 's';
+      const v = sets.reduce((t, [k, r]) => t + (k || 0) * r, 0); vol += v; nser += sets.length;
+      // séries regroupées par charge ; les séries en plus (au-delà des séries prévues) en violet
+      const grp = []; sets.forEach(([k, r], j) => { const g = grp[grp.length - 1]; if (g && g.k === k) g.r.push([r, j]); else grp.push({ k, r: [[r, j]] }); });
+      const txt = grp.map((g) => (timed ? '' : (g.k == null ? 'PDC' : fr1(g.k) + ' kg') + ' × ') + g.r.map(([r, j]) => `<tspan${j >= planned ? ` fill="${P1}" font-weight="600"` : ''}>${j >= planned ? '+' : ''}${r}${timed ? ' s' : ''}</tspan>`).join(' · ')).join('  ·  ')
+        + (x && x.cote ? '  par côté' : x && x.unite ? '  ' + esc(x.unite) : '');
+      const right = v ? (v / 1000).toFixed(2).replace('.', ',') + ' t' : timed ? `${sets.length} série${sets.length > 1 ? 's' : ''}` : `${sets.reduce((t, [, r]) => t + r, 0)} reps`;
+      const y = top + i * rowH, fs = nom.length > 40 ? 25 : 29;
+      rows += `<text x="96" y="${y + 30}" font-size="${fs}" font-weight="600" fill="${INK}">${esc(nom)}</text>
+        <text x="984" y="${y + 30}" font-size="26" font-weight="600" fill="${INK}" text-anchor="end">${right}</text>
+        <text x="96" y="${y + 64}" font-size="23" fill="${MUT}">${txt}</text>
+        ${i < order.length - 1 ? `<rect x="96" y="${y + rowH - 6}" width="888" height="1.5" fill="${TRACK}"/>` : ''}`;
+    });
+    const dur = S.dur ? (S.dur >= 3600 ? `${Math.floor(S.dur / 3600)} h ${String(Math.round((S.dur % 3600) / 60)).padStart(2, '0')}` : `${Math.round(S.dur / 60)} min`) : '–';
+    const stats = [['SÉRIES', String(nser)], ['VOLUME', vol ? fr1(vol / 1000) + ' t' : '–'], ['DURÉE', dur], ['EXERCICES', String(order.length)]];
+    const statSvg = stats.map(([k, v], i) => `<text x="${[76, 312, 568, 824][i]}" y="1236" font-size="24" fill="${MUT}">${k}</text><text x="${[76, 312, 568, 824][i]}" y="1290" font-size="46" font-weight="700" fill="${INK}">${v}</text>`).join('');
+    const cardH = n * rowH + 20;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Inter, Roboto, 'Segoe UI', system-ui, sans-serif">
+      <rect width="1080" height="1350" fill="${BG}"/>
+      <text x="76" y="74" font-size="26" letter-spacing="4" font-weight="600" fill="${MUT}">${esc(P ? `COCKPIT · SÉANCE ${L} · DÉTAIL` : 'COCKPIT · MUSCULATION · DÉTAIL')}</text>
+      <text x="76" y="${128 + tSize * 0.36}" font-size="${tSize}" font-weight="800" fill="${INK}">${esc(titre)}</text>
+      <text x="76" y="206" font-size="32" fill="${MUT}">${esc(jour)}</text>
+      <rect x="56" y="${top - 18}" width="968" height="${cardH}" rx="34" fill="#FFFFFF"/>
+      ${rows}
+      <rect x="76" y="1184" width="928" height="2" fill="${TRACK}"/>
+      ${statSvg}
+    </svg>`;
+  }
   function muscleImageCard(all) {
     const list = all.slice(0, 8); if (!list.length) return '';
     if (!MU_IMG || !list.find((S) => S.id === MU_IMG)) MU_IMG = list[0].id;
     const lab = (S) => `${seanceLetter(S) ? 'Séance ' + seanceLetter(S) : 'Muscu'} · ${S.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })}`;
     return `<section class="card">
-      <div class="row"><span class="label">Image des muscles</span><span class="small">pour Strava</span></div>
+      <div class="row"><span class="label">Images de la séance</span><span class="small">pour Strava</span></div>
       <select class="pick" id="mu-img" style="margin-top:10px">${list.map((S) => `<option value="${S.id}" ${S.id === MU_IMG ? 'selected' : ''}>${esc(lab(S))}</option>`).join('')}</select>
-      <div id="mu-img-prev" style="margin-top:12px;border-radius:14px;overflow:hidden;background:#1F2328;aspect-ratio:4/5;display:grid;place-items:center;color:var(--muted);font-size:13px">Préparation…</div>
+      <div id="mu-img-prev" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:120px;color:var(--muted);font-size:13px">Préparation…</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" id="mu-img-share" disabled>Partager</button><button class="btn" id="mu-img-save" disabled>Enregistrer</button></div>
-      <p class="small" style="margin:10px 0 0">Sur Strava : ouvre l'activité, Modifier, puis Ajouter des photos.</p>
+      <p class="small" style="margin:10px 0 0">2 images : muscles travaillés et détail des séries. Sur Strava : ouvre l'activité, Modifier, puis Ajouter des photos.</p>
     </section>`;
   }
   function wireMuscleImage(v, all) {
     const sel = v.querySelector('#mu-img'); if (!sel) return;
     const prev = v.querySelector('#mu-img-prev'), bS = v.querySelector('#mu-img-share'), bE = v.querySelector('#mu-img-save');
     const S = all.find((x) => x.id === MU_IMG);
-    const fname = () => `cockpit-muscles-${(seanceLetter(S) || 'muscu').toLowerCase()}-${S.date.toISOString().slice(0, 10)}.png`;
+    const base = `cockpit-${(seanceLetter(S) || 'muscu').toLowerCase()}-${S.date.toISOString().slice(0, 10)}`;
+    const names = [`${base}-muscles.png`, `${base}-detail.png`];
     MU_IMG_BLOB = null;
-    muscleImagePNG(S).then((b) => {
-      MU_IMG_BLOB = b; if (MU_IMG_URL) URL.revokeObjectURL(MU_IMG_URL); MU_IMG_URL = URL.createObjectURL(b);
-      prev.innerHTML = `<img src="${MU_IMG_URL}" alt="Muscles travaillés" style="width:100%;height:100%;object-fit:contain;display:block">`;
+    (async () => {
+      await ensureAnatomy();
+      const mus = muscleImageSVG(S); if (!mus) throw new Error('dessins absents');
+      const det = seanceDetailSVG(S);
+      const conv = async (svg) => { try { return await svgToPNG(svg, false); } catch (e) { return svgToPNG(svg, true); } };
+      return Promise.all([conv(mus), conv(det)]);
+    })().then((blobs) => {
+      MU_IMG_BLOB = blobs;
+      (MU_IMG_URL || []).forEach((u) => URL.revokeObjectURL(u)); MU_IMG_URL = blobs.map((b) => URL.createObjectURL(b));
+      prev.innerHTML = MU_IMG_URL.map((u, i) => `<img src="${u}" alt="${i ? 'Détail des séries' : 'Muscles travaillés'}" style="width:100%;aspect-ratio:4/5;object-fit:contain;display:block;border-radius:10px;background:#F6F7F9">`).join('');
       bE.disabled = false; bS.disabled = false;
-    }).catch((e) => { prev.textContent = `Impossible de créer l'image (${e && e.message ? e.message : 'erreur'}). Ferme et rouvre Cockpit, puis réessaie.`; });
+    }).catch((e) => { prev.textContent = `Impossible de créer les images (${e && e.message ? e.message : 'erreur'}). Ferme et rouvre Cockpit, puis réessaie.`; });
     sel.addEventListener('change', () => { MU_IMG = sel.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
-    bE.addEventListener('click', () => { if (!MU_IMG_URL) return; const a = document.createElement('a'); a.href = MU_IMG_URL; a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); });
+    bE.addEventListener('click', () => {
+      if (!MU_IMG_URL) return;
+      MU_IMG_URL.forEach((u, i) => setTimeout(() => { const a = document.createElement('a'); a.href = u; a.download = names[i]; document.body.appendChild(a); a.click(); a.remove(); }, i * 400));
+    });
     bS.addEventListener('click', async () => {
       if (!MU_IMG_BLOB) return;
-      const file = new File([MU_IMG_BLOB], fname(), { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { /* partage annulé */ } }
+      const files = MU_IMG_BLOB.map((b, i) => new File([b], names[i], { type: 'image/png' }));
+      if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); } catch (e) { /* partage annulé */ } }
       else bE.click();
     });
   }

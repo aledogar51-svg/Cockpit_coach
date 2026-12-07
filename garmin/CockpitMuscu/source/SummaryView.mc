@@ -73,10 +73,11 @@ class SummaryView extends WatchUi.View {
                         topKg = x[1];
                     }
                 }
-                if (reps < (e["hi"] as Number)) {
+                // l'objectif ne regarde que les séries prévues (les séries en plus comptent seulement dans le volume)
+                if (n <= (e["s"] as Number) && reps < (e["hi"] as Number)) {
                     allHi = false;
                 }
-                if (reps < (e["lo"] as Number)) {
+                if (n <= (e["s"] as Number) && reps < (e["lo"] as Number)) {
                     allLo = false;
                 }
             }
