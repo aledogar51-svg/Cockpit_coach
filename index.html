@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-07 · séries en plus, 3 séances, fiche détail';
+  const APP_VERSION = '2026-12-08 · flexion latérale par côté';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -901,7 +901,7 @@
       { e: 'Ez Bar Preacher Curl', s: 3, r: [10, 12] },
       { e: 'Reverse Wrist Curl', label: 'Curl prise inversée (debout)', alt: ['Reverse Curl', 'Barbell Reverse Curl', 'EZ Bar Reverse Curl', 'Reverse Grip Barbell Curl', 'Reverse Barbell Wrist Curl', 'Reverse Grip Wrist Curl', 'Barbell Reverse Wrist Curl', 'Reverse Dumbbell Wrist Curl', 'Barbell Wrist Curl', 'Dumbbell Wrist Curl', 'Wrist Curl'], s: 3, r: [12, 15], muscles: ['Forearms'] },
       { e: 'Hanging Knee Raise', alt: ['Hanging Knee Tuck', 'Knee Raise', 'Captain\'s Chair Knee Raise', 'Roman Chair Knee Raise', 'Vertical Knee Raise'], label: 'Genou poitrine à la chaise romaine', s: 3, r: [10, 15], pdc: true, muscles: ['Abdominals'] },
-      { e: 'Cable Woodchop', alt: ['Cable Wood Chop', 'Woodchop', 'Wood Chop', 'Cable Woodchopper', 'High To Low Cable Woodchop', 'Low To High Cable Woodchop', 'Standing Cable Woodchop'], label: 'Bûcheron à la poulie (par côté)', s: 3, r: [10, 12], muscles: ['Obliques', 'Abdominals'], departKg: 9, depart: 'Nouveau (obliques) : commence vers 9 kg, bras tendus, c\u2019est le buste qui tourne, pas les bras.' }
+      { e: 'Cable Woodchop', alt: ['Cable Wood Chop', 'Woodchop', 'Wood Chop', 'Cable Woodchopper', 'High To Low Cable Woodchop', 'Low To High Cable Woodchop', 'Standing Cable Woodchop'], label: 'Bûcheron à la poulie (par côté)', repsCote: true, s: 3, r: [10, 12], muscles: ['Obliques', 'Abdominals'], departKg: 9, depart: 'Nouveau (obliques) : commence vers 9 kg, bras tendus, c\u2019est le buste qui tourne, pas les bras.' }
     ] },
     { id: 'B', titre: 'Séance B · Pecs, épaules, triceps', sous: 'Ton entraînement Garmin « Cockpit B »', exos: [
       { e: 'Bench Press', alt: ['Barbell Bench Press'], label: 'Développé couché à la barre', s: 3, r: [8, 10], echauf: 'Échauffement : 1 × 10 à 40 kg.' },
@@ -938,7 +938,7 @@
       { e: 'Skull Crusher', alt: ['EZ Bar Skull Crusher', 'EZ-Bar Skullcrusher', 'Skullcrusher', 'Lying Triceps Extension', 'Lying EZ-Bar Triceps Extension', 'EZ-Bar Lying Triceps Extension', 'Barbell Lying Triceps Extension', 'Dumbbell Lying Triceps Extension'], label: 'Barre au front', s: 3, r: [10, 12] },
       { e: 'Dumbbell Biceps Curl', alt: ['Dumbbell Curl', 'Standing Dumbbell Biceps Curl', 'Alternating Dumbbell Curl', 'Incline Dumbbell Biceps Curl'], label: 'Curl biceps aux haltères', s: 3, r: [10, 12], inc: 2, unite: 'par haltère', muscles: ['Biceps'], depart: 'Nouveau : commence vers 12 kg par haltère.', departKg: 12 },
       { e: 'Crunch', alt: ['Crunches', 'Abdominal Crunch', 'Decline Crunch', 'Decline Bench Crunch'], label: 'Crunch au banc décliné', s: 3, r: [15, 25], pdc: true, muscles: ['Abdominals'] },
-      { e: 'Side Hyperextension', alt: ['45 Degree Side Bend', '45° Side Bend', 'Roman Chair Side Bend', 'Hyperextension Side Bend', 'Kettlebell Side Bend', 'Side Bend', 'Dumbbell Side Bend', 'Weighted Side Hyperextension', 'Side Hyperextensions'], label: 'Flexion latérale au banc à lombaires (kettlebell, par côté)', s: 3, r: [12, 15], muscles: ['Obliques', 'Lower Back'], departKg: 8, depart: 'Nouveau (obliques) : commence avec une kettlebell de 8 kg, descends sur le côté et remonte jusqu\u2019à l\u2019alignement.' }
+      { e: 'Side Hyperextension', alt: ['45 Degree Side Bend', '45° Side Bend', 'Roman Chair Side Bend', 'Hyperextension Side Bend', 'Kettlebell Side Bend', 'Side Bend', 'Dumbbell Side Bend', 'Weighted Side Hyperextension', 'Side Hyperextensions'], label: 'Flexion latérale au banc à lombaires (kettlebell, par côté)', repsCote: true, s: 3, r: [12, 15], muscles: ['Obliques', 'Lower Back'], departKg: 8, depart: 'Nouveau (obliques) : commence avec une kettlebell de 8 kg, descends sur le côté et remonte jusqu\u2019à l\u2019alignement.' }
     ] }
   ];
   EXO_FR['Plank'] = EXO_FR['Plank'] || 'Planche';
@@ -982,7 +982,7 @@
       else if (streak) why += ` Objectif atteint ${fois(streak)} sur ${NEED} : on monte l'objectif ${streak === NEED - 1 ? 'après la prochaine si tu le refais' : 'après ' + NEED + ' séances d\'affilée'}.`;
       return { kg: null, reps: `${lo}–${hi}${u}`, lo, hi, why, up: raised };
     }
-    const R = { lo: ex.r[0], hi: ex.r[1], reps: `${ex.r[0]}–${ex.r[1]}` };
+    const R = { lo: ex.r[0], hi: ex.r[1], reps: `${ex.r[0]}–${ex.r[1]}${ex.repsCote ? ' / côté' : ''}` };
     if (!S && ex.depart) return { ...R, kg: ex.departKg ?? null, why: ex.depart };
     if (!S) return { ...R, kg: null, why: `Nouveau : choisis une charge qui permet ${ex.r[1]} répétitions propres (pour les avant-bras, commence léger, barre seule ou 15–20 kg).` };
     const raw = plannedSets(ex, S).filter((x) => x.kg != null);
@@ -1070,14 +1070,14 @@
     'Machine Isolateral Chest Press': 'Presse convergente', 'Machine Chest Fly': 'Pec fly', 'Pike Push Up': 'Pompes piquées',
     'Pull Up': 'Tractions', 'Lat Pulldown': 'Tirage vertical', 'Seated Cable Row': 'Rowing assis', 'Straight Arm Pulldown': 'Tirage bras tendus',
     'Cable Rear Delt Reverse Fly': 'Extension croisée', 'Ez Bar Preacher Curl': 'Curl pupitre EZ', 'Reverse Wrist Curl': 'Curl prise inversée',
-    'Hanging Knee Raise': 'Chaise romaine', 'Cable Woodchop': 'Bûcheron poulie', 'Bench Press': 'Développé couché',
+    'Hanging Knee Raise': 'Chaise romaine', 'Cable Woodchop': 'Bûcheron /côté', 'Bench Press': 'Développé couché',
     'Smith Machine Incline Bench Press': 'Incliné Smith', 'Flye': 'Écarté poulie basse', 'Smith Machine Overhead Press': 'Militaire Smith',
     'Machine Single Arm Seated Row': 'Rowing unilatéral', 'Triceps Pressdown': 'Triceps corde', 'Chest Dip': 'Dips', 'Plank': 'Planche',
     'Russian Twist': 'Russian twist', 'Wide Grip Lat Pulldown': 'Tirage prise large', 'One Arm Dumbbell Row': 'Rowing haltère',
     'Machine Reverse Fly': 'Rear delt machine', 'Face Pull': 'Face pull', 'Lateral Raise': 'Élévation latérale', 'Dumbbell Shrug': 'Shrug haltères',
     'Hammer Curl': 'Curl marteau', 'Side Plank': 'Gainage latéral', 'Dumbbell Bench Press': 'DC haltères', 'Incline Dumbbell Bench Press': 'Incliné haltères',
     'Push Up': 'Pompes', 'Arnold Press': 'Arnold press', 'Chin Up': 'Traction supination', 'Skull Crusher': 'Barre au front',
-    'Dumbbell Biceps Curl': 'Curl haltères', 'Crunch': 'Crunch décliné', 'Side Hyperextension': 'Flexion latérale',
+    'Dumbbell Biceps Curl': 'Curl haltères', 'Crunch': 'Crunch décliné', 'Side Hyperextension': 'Flexion lat. /côté',
   };
   // Temps de repos : réglable exercice par exercice dans la fiche (sinon valeur par défaut)
   function defaultRest(x) {
@@ -1345,7 +1345,7 @@
       // séries regroupées par charge ; les séries en plus (au-delà des séries prévues) en violet
       const grp = []; sets.forEach(([k, r], j) => { const g = grp[grp.length - 1]; if (g && g.k === k) g.r.push([r, j]); else grp.push({ k, r: [[r, j]] }); });
       const txt = grp.map((g) => (timed ? '' : (g.k == null ? 'PDC' : fr1(g.k) + ' kg') + ' × ') + g.r.map(([r, j]) => `<tspan${j >= planned ? ` fill="${P1}" font-weight="600"` : ''}>${j >= planned ? '+' : ''}${r}${timed ? ' s' : ''}</tspan>`).join(' · ')).join('  ·  ')
-        + (x && x.cote ? '  par côté' : x && x.unite ? '  ' + esc(x.unite) : '');
+        + (x && (x.cote || x.repsCote) ? '  par côté' : x && x.unite ? '  ' + esc(x.unite) : '');
       const right = v ? (v / 1000).toFixed(2).replace('.', ',') + ' t' : timed ? `${sets.length} série${sets.length > 1 ? 's' : ''}` : `${sets.reduce((t, [, r]) => t + r, 0)} reps`;
       const y = top + i * rowH, fs = nom.length > 40 ? 25 : 29;
       rows += `<text x="96" y="${y + 30}" font-size="${fs}" font-weight="600" fill="${INK}">${esc(nom)}</text>
