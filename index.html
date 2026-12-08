@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-08 · flexion latérale par côté';
+  const APP_VERSION = '2026-12-08 · échauffement à part';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -836,8 +836,10 @@
     return Object.entries(M).map(([id, w]) => {
       const a = byId.get(id), date = a ? a.date : new Date((w.date || '1970-01-01') + 'T12:00:00');
       const exos = new Map();
+      const warm = [];
       (w.sets || []).forEach(([e, kg, r, n]) => {
         n = n || 1; kg = kg == null || +kg === 0 ? null : +kg; r = +r || 0;
+        if (e.startsWith(WARM)) { warm.push({ e: e.slice(WARM.length), kg, r, n }); return; }   // échauffement : à part
         if (!exos.has(e)) exos.set(e, { e, sets: 0, reps: 0, top: null, topReps: 0, best: null, vol: 0 });
         const x = exos.get(e);
         x.sets += n; x.reps += r * n; x.vol += (kg || 0) * r * n;
@@ -845,7 +847,7 @@
         const est = e1rm(kg, r); if (est && (x.best == null || est > x.best.v)) x.best = { v: est, kg, r };
       });
       const list = [...exos.values()];
-      return { id, date, name: a ? (a.cockpit ? 'Cockpit ' + a.cockpit : a.name) : 'Séance', dur: a ? a.sec : null, exos: list, sets: sum(list, (x) => x.sets), vol: sum(list, (x) => x.vol) };
+      return { id, date, name: a ? (a.cockpit ? 'Cockpit ' + a.cockpit : a.name) : 'Séance', dur: a ? a.sec : null, exos: list, warm, sets: sum(list, (x) => x.sets), vol: sum(list, (x) => x.vol) };
     }).filter((x) => !isNaN(x.date)).sort((x, y) => y.date - x.date);
   }
 
@@ -904,7 +906,7 @@
       { e: 'Cable Woodchop', alt: ['Cable Wood Chop', 'Woodchop', 'Wood Chop', 'Cable Woodchopper', 'High To Low Cable Woodchop', 'Low To High Cable Woodchop', 'Standing Cable Woodchop'], label: 'Bûcheron à la poulie (par côté)', repsCote: true, s: 3, r: [10, 12], muscles: ['Obliques', 'Abdominals'], departKg: 9, depart: 'Nouveau (obliques) : commence vers 9 kg, bras tendus, c\u2019est le buste qui tourne, pas les bras.' }
     ] },
     { id: 'B', titre: 'Séance B · Pecs, épaules, triceps', sous: 'Ton entraînement Garmin « Cockpit B »', exos: [
-      { e: 'Bench Press', alt: ['Barbell Bench Press'], label: 'Développé couché à la barre', s: 3, r: [8, 10], echauf: 'Échauffement : 1 × 10 à 40 kg.' },
+      { e: 'Bench Press', alt: ['Barbell Bench Press'], label: 'Développé couché à la barre', s: 3, r: [8, 10], warm: 1 },
       { e: 'Smith Machine Incline Bench Press', alt: ['Smith Incline Bench Press'], s: 3, r: [8, 10] },
       { e: 'Machine Isolateral Chest Press', alt: ['Machine Chest Press', 'Iso-Lateral Chest Press', 'Isolateral Chest Press', 'Plate Loaded Chest Press', 'Hammer Strength Chest Press', 'Machine Converging Chest Press'], label: 'Développé assis à la machine convergente (disques)', s: 3, r: [8, 10], inc: 2.5, unite: 'par côté', muscles: ['Chest', 'Triceps', 'Shoulders'], depuis: '2026-12-03', depart: 'Machine chargée de disques, assis dos collé au dossier : commence à 25 kg de disques par côté.', departKg: 25 },
       { e: 'Flye', alt: ['Fly', 'Cable Flye', 'Cable Fly', 'Low Cable Fly Crossovers', 'Low Cable Crossover'], label: 'Écarté (croisé à la poulie basse)', s: 3, r: [12, 15], muscles: ['Chest', 'Shoulders'] },
@@ -929,7 +931,7 @@
       { e: 'Side Plank', alt: ['Side Plank Hold'], label: 'Gainage latéral (par côté)', s: 3, r: [30, 60], unit: 's', pdc: true, cote: true, muscles: ['Abdominals'] }
     ] },
     { id: 'D', titre: 'Séance D · Pecs, épaules, bras', sous: 'Poussée + bras · haltères, banc, barre de traction', exos: [
-      { e: 'Dumbbell Bench Press', alt: ['Flat Dumbbell Bench Press'], label: 'Développé couché aux haltères', s: 4, r: [8, 10], inc: 2, unite: 'par haltère' },
+      { e: 'Dumbbell Bench Press', alt: ['Flat Dumbbell Bench Press'], label: 'Développé couché aux haltères', s: 4, r: [8, 10], inc: 2, unite: 'par haltère', warm: 1 },
       { e: 'Incline Dumbbell Bench Press', alt: ['Incline Dumbbell Press'], label: 'Développé incliné aux haltères', s: 3, r: [8, 10], inc: 2, unite: 'par haltère', muscles: ['Chest', 'Triceps', 'Shoulders'], depart: 'Nouveau : banc à 30°, commence vers 20 kg par haltère.', departKg: 20 },
       { e: 'Machine Chest Fly', alt: ['Pec Deck', 'Pec Deck Fly', 'Pec Fly', 'Machine Fly', 'Machine Flye', 'Butterfly', 'Seated Machine Fly'], label: 'Pec fly à la machine', s: 3, r: [12, 15], inc: 2.5, muscles: ['Chest', 'Shoulders'], depart: 'Repart de 100 kg (100 kg × 10 le 01/10).', departKg: 100 },
       { e: 'Push Up', alt: ['Push-Up', 'Pushup'], label: 'Pompes', s: 3, r: [12, 20], pdc: true, muscles: ['Chest', 'Triceps', 'Shoulders'] },
@@ -1053,7 +1055,7 @@
       const total = sum(P.exos, (x) => x.s);
       parts.push(`<section class="card">
         <div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">${esc(P.titre)}</div><div class="small" style="margin-top:2px">${esc(P.sous)} · ${total} séries · environ ${Math.round(total * 3.2)} min</div></div><div style="text-align:right"><span class="num" style="font-size:22px;color:var(--muscu)">${P.id}</span>${P.id === NEXT ? '<div style="font-size:10px;font-weight:700;color:#14101C;background:var(--muscu);border-radius:8px;padding:2px 6px;margin-top:2px">prochaine</div>' : ''}</div></div>
-        ${P.exos.map((x, xi) => { const pr = proposeCharge(x, all, P.id); const names = [x.e, ...(x.alt || [])]; const lastS = sessionsFor(x, all, P.id).find((S) => S.exos.some((y) => names.includes(y.e))); const shown = lastS ? lastS.exos.find((y) => names.includes(y.e)).e : x.e; return `<div class="act fiche-row" data-fiche="${P.id}|${xi}" role="button" tabindex="0" style="align-items:flex-start;cursor:pointer"><div class="main"><div class="name" style="white-space:normal">${esc(x.label || (EXO_FR[shown] ? exoFr(shown) : exoFr(x.e)))}${(window.FICHES || {})[P.id + ':' + x.e] ? ' <span class="fiche-i" aria-hidden="true">i</span>' : ''}</div><div class="meta" style="color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35">${x.echauf ? `<b style="color:var(--soft)">${esc(x.echauf)}</b> ` : ''}${esc(pr.why)}</div></div><div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">${x.s} × ${esc(pr.reps)}</div><div class="num" style="font-size:14px;color:${pr.up ? '#7EE2A8' : 'var(--soft)'}">${pr.kg != null ? fr1(pr.kg) + ' kg' + (x.unite ? ' ' + x.unite : '') + (pr.up ? ' ↑' : '') : (x.pdc ? 'PDC' : 'à tester')}</div></div></div>`; }).join('')}
+        ${P.exos.map((x, xi) => { const pr = proposeCharge(x, all, P.id); const names = [x.e, ...(x.alt || [])]; const lastS = sessionsFor(x, all, P.id).find((S) => S.exos.some((y) => names.includes(y.e))); const shown = lastS ? lastS.exos.find((y) => names.includes(y.e)).e : x.e; return `<div class="act fiche-row" data-fiche="${P.id}|${xi}" role="button" tabindex="0" style="align-items:flex-start;cursor:pointer"><div class="main"><div class="name" style="white-space:normal">${esc(x.label || (EXO_FR[shown] ? exoFr(shown) : exoFr(x.e)))}${(window.FICHES || {})[P.id + ':' + x.e] ? ' <span class="fiche-i" aria-hidden="true">i</span>' : ''}</div><div class="meta" style="color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35">${x.warm && warmText(x, pr) ? `<b style="color:var(--soft)">${esc(warmText(x, pr))}</b> ` : ''}${esc(pr.why)}</div></div><div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">${x.s} × ${esc(pr.reps)}</div><div class="num" style="font-size:14px;color:${pr.up ? '#7EE2A8' : 'var(--soft)'}">${pr.kg != null ? fr1(pr.kg) + ' kg' + (x.unite ? ' ' + x.unite : '') + (pr.up ? ' ↑' : '') : (x.pdc ? 'PDC' : 'à tester')}</div></div></div>`; }).join('')}
       </section>`);
     });
     parts.push(`<section class="card tips"><div style="font-size:13px;font-weight:700;color:var(--accent)">Comment l'utiliser</div>
@@ -1098,8 +1100,25 @@
   function fmtRest(v) { return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); }
   // Ce que tu as fait la dernière fois sur cet exercice, dans la même séance (pour l'écran 4 de la montre)
   // jusqu'au 07/12/2026, la montre envoyait la durée totale du gainage latéral (deux côtés) : on la ramène à un côté
+  // échauffement : 1 × 10 à ~55 % de la charge de travail (arrondi au cran de l'exercice)
+  const WARM = 'Warmup ';
+  function stepOf(x) { return x.inc || (/smith/i.test(x.e) ? 2.5 : /dumbbell|arnold|hammer|lateral raise|shrug|side hyper/i.test(x.e) ? 2 : /cable|pulldown|pressdown|pushdown|row|fly|flye|face pull|woodchop|machine/i.test(x.e) ? 1 : 2.5); }
+  function warmText(x, pr) { const k = x.warm ? warmKg(x, pr.kg, stepOf(x)) : null; return k == null ? '' : `Échauffement à part : 1 × 10 à ${fr1(k)} kg${x.unite ? ' ' + x.unite : ''}.`; }
+  function warmKg(x, kg, step) { if (kg == null) return null; const v = Math.max(step, Math.ceil((kg * 0.55) / step) * step); return Math.round(v * 10) / 10; }
   function fixLegacyMuscu() {
+    // exercices avec échauffement : les premières séries nettement plus légères (< 90 % de la charge max du jour) sont de l'échauffement
+    const warmNames = new Set(PROGRAMME.flatMap((P) => P.exos.filter((x) => x.warm).flatMap((x) => [x.e, ...(x.alt || [])])));
     Object.values(DATA.muscu || {}).forEach((w) => {
+      if (!w.fixWarm) {
+        const mx = {};
+        (w.sets || []).forEach(([e, kg]) => { if (warmNames.has(e) && +kg > 0) mx[e] = Math.max(mx[e] || 0, +kg); });
+        const lead = {};
+        (w.sets || []).forEach((x) => {
+          const e = x[0]; if (!warmNames.has(e) || lead[e] === false) return;
+          if (+x[1] > 0 && +x[1] < 0.9 * mx[e]) x[0] = WARM + e; else lead[e] = false;
+        });
+        w.fixWarm = true;
+      }
       if (w.src !== 'montre' || w.fixCote || !(w.date <= '2026-12-07')) return;
       (w.sets || []).forEach((x) => { if (x[0] === 'Side Plank' && +x[2] > 0) x[2] = Math.round(+x[2] / 2); });
       w.fixCote = true;
@@ -1135,14 +1154,17 @@
   function watchPlan() {
     const all = muscuSessions(), R = rotationInfo(all);
     const lastOfType = (id) => R.list.find((it) => it.r && it.r.id === id && it.S);
-    const step = (x) => x.inc || (/smith/i.test(x.e) ? 2.5 : /dumbbell|arnold|hammer|lateral raise|shrug|side hyper/i.test(x.e) ? 2 : /cable|pulldown|pressdown|pushdown|row|fly|flye|face pull|woodchop|machine/i.test(x.e) ? 1 : 2.5);
+    const step = stepOf;
     return {
       v: 1, d: new Date().toISOString().slice(0, 10), next: R.next,
       s: PROGRAMME.map((P) => { const L = lastOfType(P.id); return {
         id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
         pd: L ? L.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null,
         pvt: L && L.S ? Math.round(L.S.vol) : null,
-        x: P.exos.map((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); return { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: pr.lo ?? x.r[0], hi: pr.hi ?? x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0, sd: x.cote ? 1 : 0, tg: x.cote ? (pr.hi ?? x.r[1]) : null }; }),
+        x: P.exos.flatMap((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); const main = { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: pr.lo ?? x.r[0], hi: pr.hi ?? x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0, sd: x.cote ? 1 : 0, tg: x.cote ? (pr.hi ?? x.r[1]) : null };
+          const st = step(x), wk = x.warm ? warmKg(x, pr.kg, st) : null;
+          const w = { pv: null, pvv: null, pvr: null, n: 'Échauff. ' + (WATCH_NAME[x.e] || (x.label || exoFr(x.e))).slice(0, 14), e: WARM + x.e, s: 1, lo: 10, hi: 10, kg: wk, st, rp: 90, t: 0, sd: 0, tg: null };
+          return x.warm ? [w, main] : [main]; }),
       }; }),
     };
   }
@@ -1173,7 +1195,7 @@
       ${F ? `<div class="draw">${F.svg}<div class="badges"><div class="bd">${F.eq}<span>${esc(F.eqn)}</span></div><div class="bd mm">${F.mm}</div></div></div>` : ''}
       <div class="row" style="align-items:baseline;margin-top:12px;gap:10px"><div id="sh-nom" style="font-size:18px;font-weight:700;line-height:1.25">${esc(nom)}</div><div class="num" style="font-size:16px;color:var(--muscu);white-space:nowrap">${x.s} × ${esc(pr.reps)}${x.unit === 's' ? ' s' : ''}</div></div>
       ${F ? `<div class="small" style="margin-top:4px">Muscles : ${esc(F.mus)}</div>` : ''}
-      <div class="kgbox"><div style="font-size:22px" aria-hidden="true">🏋️</div><div style="min-width:0"><div class="small">Charge du jour</div><div class="num" style="font-size:17px;color:${pr.up ? '#7EE2A8' : 'var(--ink)'}">${charge}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${x.echauf && !F ? esc(x.echauf) + ' ' : ''}${esc(pr.why)}</div></div></div>
+      <div class="kgbox"><div style="font-size:22px" aria-hidden="true">🏋️</div><div style="min-width:0"><div class="small">Charge du jour</div><div class="num" style="font-size:17px;color:${pr.up ? '#7EE2A8' : 'var(--ink)'}">${charge}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${x.warm && warmText(x, pr) ? esc(warmText(x, pr)) + ' ' : ''}${esc(pr.why)}</div></div></div>
       <div class="kgbox" style="justify-content:space-between"><div><div class="small">Repos après chaque série</div><div class="num" id="sh-rest" style="font-size:17px">${fmtRest(restFor(P.id, x))}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${restMap()[P.id + ':' + x.e] ? 'réglé par toi' : 'par défaut'} · envoyé à la montre</div></div><div style="display:flex;gap:8px"><button class="icon-btn" id="sh-rest-m" aria-label="Repos moins 15 secondes" style="width:44px;height:44px">−</button><button class="icon-btn" id="sh-rest-p" aria-label="Repos plus 15 secondes" style="width:44px;height:44px">+</button></div></div>
       ${F ? `<ul>${F.pts.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div style="margin-top:8px;font-size:14px;color:#FF8A75">✕ ${esc(F.err)}</div>` : ''}
       <div class="nav"><button class="icon-btn" id="sh-prev" aria-label="Exercice précédent">‹</button><div class="dots">${P.exos.map((_, k) => `<i class="${k === FICHE.i ? 'on' : ''}"></i>`).join('')}</div><button class="icon-btn" id="sh-next" aria-label="Exercice suivant">›</button></div>`;
@@ -1339,22 +1361,23 @@
     const n = Math.max(order.length, 1), top = 268, rowH = Math.min(86, Math.floor(880 / n));
     let vol = 0, nser = 0, rows = '';
     order.forEach((e, i) => {
-      const x = progExo(e), F = ficheOfExo(e), sets = by[e], planned = x ? x.s : sets.length;
-      const nom = ((F && F.nom) || (x && x.label) || exoFr(e)).replace(/\s*\(par côté\)$/, ''), timed = x && x.unit === 's';
-      const v = sets.reduce((t, [k, r]) => t + (k || 0) * r, 0); vol += v; nser += sets.length;
+      const isW = e.startsWith(WARM), base = isW ? e.slice(WARM.length) : e;
+      const x = progExo(base), F = ficheOfExo(base), sets = by[e], planned = isW ? 99 : x ? x.s : sets.length;
+      const nom = (isW ? 'Échauffement · ' : '') + ((F && F.nom) || (x && x.label) || exoFr(base)).replace(/\s*\(par côté\)$/, ''), timed = x && x.unit === 's';
+      const v = isW ? 0 : sets.reduce((t, [k, r]) => t + (k || 0) * r, 0); vol += v; if (!isW) nser += sets.length;
       // séries regroupées par charge ; les séries en plus (au-delà des séries prévues) en violet
       const grp = []; sets.forEach(([k, r], j) => { const g = grp[grp.length - 1]; if (g && g.k === k) g.r.push([r, j]); else grp.push({ k, r: [[r, j]] }); });
       const txt = grp.map((g) => (timed ? '' : (g.k == null ? 'PDC' : fr1(g.k) + ' kg') + ' × ') + g.r.map(([r, j]) => `<tspan${j >= planned ? ` fill="${P1}" font-weight="600"` : ''}>${j >= planned ? '+' : ''}${r}${timed ? ' s' : ''}</tspan>`).join(' · ')).join('  ·  ')
         + (x && (x.cote || x.repsCote) ? '  par côté' : x && x.unite ? '  ' + esc(x.unite) : '');
-      const right = v ? (v / 1000).toFixed(2).replace('.', ',') + ' t' : timed ? `${sets.length} série${sets.length > 1 ? 's' : ''}` : `${sets.reduce((t, [, r]) => t + r, 0)} reps`;
+      const right = isW ? '' : v ? (v / 1000).toFixed(2).replace('.', ',') + ' t' : timed ? `${sets.length} série${sets.length > 1 ? 's' : ''}` : `${sets.reduce((t, [, r]) => t + r, 0)} reps`;
       const y = top + i * rowH, fs = nom.length > 40 ? 25 : 29;
-      rows += `<text x="96" y="${y + 30}" font-size="${fs}" font-weight="600" fill="${INK}">${esc(nom)}</text>
+      rows += `<text x="96" y="${y + 30}" font-size="${fs}" font-weight="${isW ? 400 : 600}" fill="${isW ? MUT : INK}">${esc(nom)}</text>
         <text x="984" y="${y + 30}" font-size="26" font-weight="600" fill="${INK}" text-anchor="end">${right}</text>
         <text x="96" y="${y + 64}" font-size="23" fill="${MUT}">${txt}</text>
         ${i < order.length - 1 ? `<rect x="96" y="${y + rowH - 6}" width="888" height="1.5" fill="${TRACK}"/>` : ''}`;
     });
     const dur = S.dur ? (S.dur >= 3600 ? `${Math.floor(S.dur / 3600)} h ${String(Math.round((S.dur % 3600) / 60)).padStart(2, '0')}` : `${Math.round(S.dur / 60)} min`) : '–';
-    const stats = [['SÉRIES', String(nser)], ['VOLUME', vol ? fr1(vol / 1000) + ' t' : '–'], ['DURÉE', dur], ['EXERCICES', String(order.length)]];
+    const stats = [['SÉRIES', String(nser)], ['VOLUME', vol ? fr1(vol / 1000) + ' t' : '–'], ['DURÉE', dur], ['EXERCICES', String(order.filter((e) => !e.startsWith(WARM)).length)]];
     const statSvg = stats.map(([k, v], i) => `<text x="${[76, 312, 568, 824][i]}" y="1236" font-size="24" fill="${MUT}">${k}</text><text x="${[76, 312, 568, 824][i]}" y="1290" font-size="46" font-weight="700" fill="${INK}">${v}</text>`).join('');
     const cardH = n * rowH + 20;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Inter, Roboto, 'Segoe UI', system-ui, sans-serif">
