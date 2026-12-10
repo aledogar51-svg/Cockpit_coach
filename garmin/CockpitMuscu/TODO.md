@@ -1,0 +1,7 @@
+# À faire à la prochaine mise à jour de la montre (v1.9)
+
+Demandé le 10/12/2026 — ne pas coder avant le feu vert d'Anthony.
+
+- [ ] Vibration 15 s avant la fin du repos : plus longue et plus forte (à peine perceptible en v1.8).
+- [ ] Quand on enlève la montre, l'appli se met en pause puis se coupe : elle doit continuer.
+- [ ] Échauffement (étape « Échauff. » du développé couché barre et haltères) : hors du récap de fin de séance (volume, objectifs) ; s'il est sauté, ne pas le reproposer en fin de séance.
