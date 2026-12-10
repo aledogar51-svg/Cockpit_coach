@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-10 · durée moyenne des séances';
+  const APP_VERSION = '2026-12-10 · détail série par série';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1219,7 +1219,63 @@
     qs('#sh-rest-m').onclick = restBtn(-15);
     qs('#sh-rest-p').onclick = restBtn(15);
   }
-  function stepFiche(d) { const n = PROGRAMME.find((x) => x.id === FICHE.pid).exos.length; FICHE.i = (FICHE.i + d + n) % n; drawFiche(); }
+  function stepFiche(d) { if (!FICHE || FICHE.info) return; const n = PROGRAMME.find((x) => x.id === FICHE.pid).exos.length; FICHE.i = (FICHE.i + d + n) % n; drawFiche(); }
+  // ---------- Détail série par série (onglet Mon suivi > Est-ce que je progresse ?) ----------
+  // séries d'un exercice dans une séance, dans l'ordre, échauffement compris
+  function setsDetail(S, names) {
+    const out = [];
+    ((DATA.muscu[S.id] || {}).sets || []).forEach(([e, kg, r, n]) => {
+      const w = e.startsWith(WARM), b = w ? e.slice(WARM.length) : e;
+      if (names.includes(b)) for (let i = 0; i < (n || 1); i++) out.push({ kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0, warm: w });
+    });
+    return out;
+  }
+  function setsDetailHtml(list, ex) {
+    if (!list.length) return '<div class="small" style="color:var(--muted)">Pas fait</div>';
+    const isS = ex && ex.unit === 's', planned = ex ? ex.s : 99;
+    let k = 0;
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px">${list.map((x) => {
+      const extra = !x.warm && k++ >= planned;
+      const lab = x.warm ? 'Échauff.' : extra ? `+${k}` : `S${k}`;
+      const kg = x.kg != null ? `${fr1(x.kg)} kg` : isS ? '' : 'PDC';
+      return `<div style="background:${x.warm ? '#1B1F24' : extra ? '#241C3A' : '#20252B'};border-radius:10px;padding:6px 9px;min-width:74px">
+        <div class="small" style="color:${extra ? '#B79CFF' : 'var(--muted)'}">${lab}</div>
+        <div class="num" style="font-size:14px;color:${x.warm ? 'var(--muted)' : 'var(--ink)'}">${kg}${kg ? ' × ' : ''}${x.r}${isS ? ' s' : ''}</div></div>`; }).join('')}</div>`;
+  }
+  function openInfo(html) {
+    FICHE = { info: true };
+    const sh = qs('#sheet'); sh.innerHTML = `<div class="grab"></div><div class="row" style="align-items:flex-start">${html.head}<button class="btn ghost" id="sh-close" style="min-height:34px;padding:0 12px" aria-label="Fermer">✕</button></div>${html.body}`; sh.scrollTop = 0;
+    qs('#sh-close').onclick = () => closeFiche();
+    const bg = qs('#sheet-bg'); bg.hidden = false; requestAnimationFrame(() => bg.classList.add('open'));
+    document.body.style.overflow = 'hidden';
+    if (!(history.state && history.state.fiche)) history.pushState({ fiche: 1 }, '');
+  }
+  // un exercice : ses séries sur les dernières séances du même type
+  function openExoHistory(pid, xi, ids) {
+    const P = PROGRAMME.find((p) => p.id === pid), ex = P.exos[xi], names = [ex.e, ...(ex.alt || [])];
+    const all = muscuSessions(), list = ids.map((id) => all.find((S) => S.id === id)).filter(Boolean).reverse();
+    const pr = proposeCharge(ex, all, pid);
+    const body = list.map((S) => {
+      const L = setsDetail(S, names), work = L.filter((x) => !x.warm), vol = work.reduce((t, x) => t + (x.kg || 0) * x.r, 0);
+      return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="margin-bottom:8px"><b style="font-size:14px">${S.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })}</b><span class="small">${work.length} série${work.length > 1 ? 's' : ''}${vol ? ` · ${fr0(vol)} kg soulevés` : ''}</span></div>${setsDetailHtml(L, ex)}</div>`;
+    }).join('');
+    openInfo({ head: `<div style="min-width:0"><div class="small">Séance ${pid} · série par série</div><div id="sh-nom" style="font-size:18px;font-weight:700;margin-top:2px">${esc(ex.label || exoFr(ex.e))}</div><div class="small" style="margin-top:4px">Objectif ${ex.s} × ${esc(pr.reps)}${pr.kg != null ? ` · prochaine fois ${fr1(pr.kg)} kg${ex.unite ? ' ' + esc(ex.unite) : ''}` : ''}</div></div>`,
+      body: body + `<p class="small" style="margin:10px 0 0">S1, S2… = séries prévues ; +4 en violet = série en plus ; Échauff. = échauffement, hors perf.</p>` });
+  }
+  // une séance : tous les exercices, série par série
+  function openSeanceDetail(id) {
+    const all = muscuSessions(), S = all.find((x) => x.id === id); if (!S) return;
+    const L = seanceLetter(S), P = L && PROGRAMME.find((p) => p.id === L);
+    const exos = P ? P.exos.map((ex) => ({ ex, names: [ex.e, ...(ex.alt || [])] })) : [];
+    const known = new Set(exos.flatMap((o) => o.names));
+    S.exos.filter((x) => !known.has(x.e)).forEach((x) => exos.push({ ex: null, names: [x.e], label: exoFr(x.e) }));
+    const body = exos.map((o) => { const D = setsDetail(S, o.names); if (!D.length) return '';
+      return `<div style="padding:11px 0;border-top:1px solid var(--line)"><div style="font-size:14px;font-weight:600;margin-bottom:7px">${esc(o.ex ? o.ex.label || exoFr(o.ex.e) : o.label)}</div>${setsDetailHtml(D, o.ex)}</div>`; }).join('');
+    const dur = S.dur ? (S.dur >= 3600 ? `${Math.floor(S.dur / 3600)} h ${String(Math.round((S.dur % 3600) / 60)).padStart(2, '0')}` : `${Math.round(S.dur / 60)} min`) : '';
+    openInfo({ head: `<div style="min-width:0"><div class="small">${L ? 'Séance ' + L : 'Séance'} · série par série</div><div id="sh-nom" style="font-size:18px;font-weight:700;margin-top:2px">${esc(S.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div><div class="small" style="margin-top:4px">${S.sets} séries · ${fr1(S.vol / 1000)} t${dur ? ' · ' + dur : ''}</div></div>`,
+      body: body + `<p class="small" style="margin:10px 0 0">+4 en violet = série en plus ; Échauff. = échauffement, hors perf.</p>` });
+  }
+
   function openFiche(pid, i) {
     FICHE = { pid, i }; drawFiche();
     const bg = qs('#sheet-bg'); bg.hidden = false; requestAnimationFrame(() => bg.classList.add('open'));
@@ -1586,13 +1642,14 @@
         return kA > kB || (kA === kB && x.reps > p.reps) ? 'up' : kA < kB || (kA === kB && x.reps < p.reps) ? 'down' : 'eq'; };
       const n = done.length, cols = `grid-template-columns:minmax(0,1fr) repeat(${Math.max(n, 1)},${n > 3 ? 54 : 62}px)`;
       const counts = { up: 0, eq: 0, down: 0 };
-      const rows = P.exos.map((ex) => {
+      const ids = done.map((d) => d.S.id).join(',');
+      const rows = P.exos.map((ex, xi) => {
         const cells = done.map((d) => cellOf(d.S, ex));
         const shown = cells.filter(Boolean).pop();
         const prevOf = (i) => { for (let j = i - 1; j >= 0; j--) if (cells[j]) return cells[j]; return null; };
         const vLast = n >= 2 ? verdictOf(cells[n - 1], prevOf(n - 1)) : null; if (vLast) counts[vLast]++;
         const isS = ex.unit === 's';
-        return `<div class="tcmp" style="${cols}"><div style="min-width:0;font-size:12.5px;line-height:1.25">${esc(ex.label || exoFr(shown ? shown.e : ex.e))}</div>${cells.map((c, i) => {
+        return `<div class="tcmp" data-muhist="${P.id}|${xi}|${ids}" role="button" tabindex="0" style="${cols};cursor:pointer"><div style="min-width:0;font-size:12.5px;line-height:1.25">${esc(ex.label || exoFr(shown ? shown.e : ex.e))} <span class="small" style="color:var(--muscu)">›</span></div>${cells.map((c, i) => {
           if (!c) return '<div class="r"><span class="v" style="color:var(--muted)">–</span></div>';
           const v = verdictOf(c, prevOf(i)), arrow = v === 'up' ? '↑' : v === 'down' ? '↓' : v === 'eq' ? '=' : '';
           return `<div class="r"><span class="v">${c.top != null ? fr1(c.top) : (isS ? '' : 'PDC')}${arrow ? ` <span class="d ${v}">${arrow}</span>` : ''}</span><span class="small">${c.sets}×${Math.round(c.reps / c.sets)}${isS ? ' s' : ''}</span></div>`; }).join('') || '<div></div>'}</div>`;
@@ -1603,10 +1660,11 @@
         <div class="seg" role="group" aria-label="Type de séance">${PROGRAMME.map((x) => `<button data-mutype="${x.id}" aria-pressed="${x.id === MU_TYPE}">Séance ${x.id}</button>`).join('')}</div>
         <div class="small" style="margin-top:8px;color:var(--soft)">${esc(P.titre.replace(/^Séance [A-D] · /, ''))}${last ? ` · dernière le ${dd(last.date)}, ${last.S.sets} séries, ${fr1(last.S.vol / 1000)} t` : ''}</div>
         ${n >= 2 ? `<div class="verdicts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div style="background:#12261A"><b style="color:#A8E6B8">${counts.up}</b><span>en progrès</span></div><div style="background:#1F2328"><b>${counts.eq}</b><span>stable</span></div><div style="background:#2A1414"><b style="color:#FF9B8A">${counts.down}</b><span>en baisse</span></div></div><div class="small" style="margin-top:6px">Dernière séance ${MU_TYPE} comparée à la précédente.</div>` : ''}
-        ${n ? `<div class="tcmp" style="${cols};margin-top:8px"><span class="small">Exercice</span>${done.map((d) => `<span class="small" style="text-align:right">${dd(d.date)}</span>`).join('')}</div>${rows}` : ''}
+        ${n ? `<div class="tcmp" style="${cols};margin-top:8px"><span class="small">Exercice</span>${done.map((d) => `<button class="small" data-museance="${d.S.id}" style="text-align:right;background:none;border:0;padding:0;color:var(--muscu);font:inherit;cursor:pointer;text-decoration:underline">${dd(d.date)}</button>`).join('')}</div>${rows}` : ''}
         ${n === 0 ? `<p style="margin:12px 0 0;font-size:14px;color:var(--soft)">Pas encore de séance « Cockpit ${MU_TYPE} » enregistrée${waiting.length ? ' avec son détail' : ''}. Le tableau se remplira au fil de tes séances ${MU_TYPE}, et la comparaison commence dès la 2<sup>e</sup>.</p>` : n === 1 ? `<p class="small" style="margin:10px 0 0">Une seule séance ${MU_TYPE} pour l'instant : la comparaison démarre à la prochaine.</p>` : ''}
         ${waiting.length ? `<p class="small" style="margin:8px 0 0;color:var(--warn-ic)">⏳ ${waiting.map((w) => dd(w.date)).join(', ')} : détail en attente de la prochaine synchro.</p>` : ''}
-        <p class="small" style="margin:10px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ = plus lourd, ou même charge avec plus de répétitions, que la séance ${MU_TYPE} d'avant. PDC = poids du corps.</p>
+        <p class="small" style="margin:10px 0 0;color:var(--soft)">Touche un exercice pour voir chaque série (charge et répétitions), ou une date pour toute la séance.</p>
+        <p class="small" style="margin:6px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ = plus lourd, ou même charge avec plus de répétitions, que la séance ${MU_TYPE} d'avant. PDC = poids du corps.</p>
       </section>`);
     }
 
@@ -1707,6 +1765,8 @@
     v.querySelectorAll('[data-fiche]').forEach((r) => { const go = () => { const [pid, i] = r.dataset.fiche.split('|'); openFiche(pid, +i); }; r.addEventListener('click', go); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
     v.querySelectorAll('[data-muview]').forEach((b) => b.addEventListener('click', () => { MU_VIEW = b.dataset.muview; render(); window.scrollTo(0, 0); }));
     v.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => { CO_RACE = b.dataset.race; render(); }));
+    v.querySelectorAll('[data-muhist]').forEach((r) => { const go = () => { const [pid, xi, ids] = r.dataset.muhist.split('|'); openExoHistory(pid, +xi, ids.split(',').filter(Boolean)); }; r.addEventListener('click', go); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
+    v.querySelectorAll('[data-museance]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); openSeanceDetail(b.dataset.museance); }));
     v.querySelectorAll('[data-mutype]').forEach((b) => b.addEventListener('click', () => { MU_TYPE = b.dataset.mutype; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-mus]').forEach((b) => b.addEventListener('click', () => { MU_SESSION = b.dataset.mus; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     if (TAB === 'muscu' && DATA) wireMuscleImage(v, muscuSessions());
