@@ -8,4 +8,4 @@ Demandé le 10/12/2026 — ne pas coder avant le feu vert d'Anthony.
 
 # Cockpit (appli) — même lot
 
-- [ ] Séances proposées : afficher la durée moyenne réelle de chaque séance (3 dernières du même type), pour choisir une séance plus courte quand on est pressé.
+- [x] (fait le 10/12) Séances proposées : afficher la durée moyenne réelle de chaque séance (3 dernières du même type), pour choisir une séance plus courte quand on est pressé.

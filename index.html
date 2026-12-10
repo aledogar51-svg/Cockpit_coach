@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-08 · échauffement à part';
+  const APP_VERSION = '2026-12-10 · durée moyenne des séances';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -1051,10 +1051,20 @@
     </section>`);
     const NEXT = rotationInfo(all).next;
     MU_ALL = all;
+    // durée réelle moyenne des 3 dernières séances de chaque type (pour choisir une séance plus courte si on est pressé)
+    const fmtDur = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`);
+    const DUR = Object.fromEntries(PROGRAMME.map((P) => {
+      const L = all.filter((S) => seanceLetter(S) === P.id && S.dur > 600).slice(0, 3);
+      return [P.id, L.length ? { m: Math.round(L.reduce((t, S) => t + S.dur, 0) / L.length / 60), n: L.length } : null];
+    }));
+    const known = PROGRAMME.filter((P) => DUR[P.id]), fast = known.length ? known.reduce((a, b) => (DUR[b.id].m < DUR[a.id].m ? b : a)).id : null;
+    if (known.length) parts.push(`<section class="card"><div class="row"><span class="label">Durée moyenne des séances</span><span class="small">3 dernières</span></div>
+      <div style="display:grid;grid-template-columns:repeat(${PROGRAMME.length},1fr);gap:8px;margin-top:10px">${PROGRAMME.map((P) => `<div style="background:${P.id === fast ? '#12261A' : '#1B1F24'};border-radius:12px;padding:9px 6px;text-align:center"><div class="small">Séance ${P.id}</div><div class="num" style="font-size:17px;margin-top:2px;color:${P.id === fast ? '#7EE2A8' : 'var(--text)'}">${DUR[P.id] ? fmtDur(DUR[P.id].m) : '–'}</div></div>`).join('')}</div>
+      <p class="small" style="margin:8px 0 0">Pressé ? La plus courte est en vert. Durée réelle des séances enregistrées (montre ou Strava).</p></section>`);
     PROGRAMME.forEach((P) => {
       const total = sum(P.exos, (x) => x.s);
       parts.push(`<section class="card">
-        <div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">${esc(P.titre)}</div><div class="small" style="margin-top:2px">${esc(P.sous)} · ${total} séries · environ ${Math.round(total * 3.2)} min</div></div><div style="text-align:right"><span class="num" style="font-size:22px;color:var(--muscu)">${P.id}</span>${P.id === NEXT ? '<div style="font-size:10px;font-weight:700;color:#14101C;background:var(--muscu);border-radius:8px;padding:2px 6px;margin-top:2px">prochaine</div>' : ''}</div></div>
+        <div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">${esc(P.titre)}</div><div class="small" style="margin-top:2px">${esc(P.sous)} · ${total} séries · ${DUR[P.id] ? `en moyenne ${fmtDur(DUR[P.id].m)} (${DUR[P.id].n} dernière${DUR[P.id].n > 1 ? 's' : ''})` : `environ ${Math.round(total * 3.2)} min`}</div></div><div style="text-align:right"><span class="num" style="font-size:22px;color:var(--muscu)">${P.id}</span>${P.id === NEXT ? '<div style="font-size:10px;font-weight:700;color:#14101C;background:var(--muscu);border-radius:8px;padding:2px 6px;margin-top:2px">prochaine</div>' : ''}</div></div>
         ${P.exos.map((x, xi) => { const pr = proposeCharge(x, all, P.id); const names = [x.e, ...(x.alt || [])]; const lastS = sessionsFor(x, all, P.id).find((S) => S.exos.some((y) => names.includes(y.e))); const shown = lastS ? lastS.exos.find((y) => names.includes(y.e)).e : x.e; return `<div class="act fiche-row" data-fiche="${P.id}|${xi}" role="button" tabindex="0" style="align-items:flex-start;cursor:pointer"><div class="main"><div class="name" style="white-space:normal">${esc(x.label || (EXO_FR[shown] ? exoFr(shown) : exoFr(x.e)))}${(window.FICHES || {})[P.id + ':' + x.e] ? ' <span class="fiche-i" aria-hidden="true">i</span>' : ''}</div><div class="meta" style="color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35">${x.warm && warmText(x, pr) ? `<b style="color:var(--soft)">${esc(warmText(x, pr))}</b> ` : ''}${esc(pr.why)}</div></div><div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">${x.s} × ${esc(pr.reps)}</div><div class="num" style="font-size:14px;color:${pr.up ? '#7EE2A8' : 'var(--soft)'}">${pr.kg != null ? fr1(pr.kg) + ' kg' + (x.unite ? ' ' + x.unite : '') + (pr.up ? ' ↑' : '') : (x.pdc ? 'PDC' : 'à tester')}</div></div></div>`; }).join('')}
       </section>`);
     });
