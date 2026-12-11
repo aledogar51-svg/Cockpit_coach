@@ -4,7 +4,7 @@ SEANCES = [
   dict(f='pull_up', nom='Tractions', sr='3 × 6–10', rep='Poids du corps · 3 × 8 le 24/11', mus='Dos, biceps',
        pts=['Prise un peu plus large que les épaules', 'Pars bras tendus, épaules basses', 'Monte jusqu’à passer le menton au-dessus de la barre'],
        err='Se balancer ou donner des coups de jambes', g='Traction (Strava : « Traction prise large »)'),
-  dict(f='lat_pulldown', nom='Tirage vertical', sr='3 × 8–10', rep='66 kg × 8 le 24/11', mus='Dos, biceps',
+  dict(f='lat_pulldown', nom='Tirage vertical poignée triangle', sr='3 × 8–10', rep='66 kg × 8 le 24/11', mus='Dos, biceps',
        pts=['Cuisses bloquées sous les boudins', 'Tire la barre vers le haut de la poitrine', 'Coudes vers le bas et vers l’arrière'],
        err='Tirer derrière la nuque ou se pencher très en arrière', g='Tirage vertical'),
   dict(f='seated_cable_row', nom='Rowing assis à la poulie basse (prise neutre)', sr='4 × 8–10', rep='66 kg × 10 le 24/11', mus='Dos, trapèzes, biceps',
