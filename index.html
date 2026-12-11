@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-10 · détail série par série';
+  const APP_VERSION = '2026-12-11 · comparaison au volume';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -970,7 +970,7 @@
       let off = 0, streak = 0, raised = false;
       hist.slice().reverse().forEach((H) => {
         const P = plannedSets(ex, H);
-        const ok = P.length >= ex.s && P.every((t) => t.r >= ex.r[1] + off);
+        const ok = P.length >= ex.s && P.every((t) => t.r >= ex.r[1] + off - (ex.unit === 's' ? 3 : 0));   // gainage : 3 s de marge (appui sur la montre)
         streak = ok ? streak + 1 : 0; raised = false;
         if (streak >= NEED) { off += stepR; streak = 0; raised = true; }
       });
@@ -1638,20 +1638,26 @@
       const ofType = R.list.filter((x) => x.r && x.r.id === MU_TYPE);
       const done = ofType.filter((x) => x.S).slice(0, 4).reverse(), waiting = ofType.filter((x) => !x.S);
       const cellOf = (S, ex) => { const names = [ex.e, ...(ex.alt || [])]; return S.exos.find((y) => names.includes(y.e)) || null; };
-      const verdictOf = (x, p) => { if (!x || !p) return null; const kA = x.top ?? 0, kB = p.top ?? 0;
-        return kA > kB || (kA === kB && x.reps > p.reps) ? 'up' : kA < kB || (kA === kB && x.reps < p.reps) ? 'down' : 'eq'; };
+      // ↑ / = / ↓ sur les séries prévues : volume (charge × répétitions) à ±2 %, répétitions au poids du corps, durée moyenne à ±5 s pour le gainage
+      const verdictOf = (ex, SA, SB) => { if (!SA || !SB) return null;
+        const A = plannedSets(ex, SA), B = plannedSets(ex, SB); if (!A.length || !B.length) return null;
+        if (ex.unit === 's') { const d = A.reduce((t, x) => t + x.r, 0) / A.length - B.reduce((t, x) => t + x.r, 0) / B.length; return Math.abs(d) <= 5 ? 'eq' : d > 0 ? 'up' : 'down'; }
+        const vol = (L) => L.reduce((t, x) => t + (x.kg || 0) * x.r, 0), vA = vol(A), vB = vol(B);
+        if (vA || vB) { if (!vB) return 'up'; const q = vA / vB; return q > 1.02 ? 'up' : q < 0.98 ? 'down' : 'eq'; }
+        const rA = A.reduce((t, x) => t + x.r, 0), rB = B.reduce((t, x) => t + x.r, 0); return rA > rB ? 'up' : rA < rB ? 'down' : 'eq'; };
       const n = done.length, cols = `grid-template-columns:minmax(0,1fr) repeat(${Math.max(n, 1)},${n > 3 ? 54 : 62}px)`;
       const counts = { up: 0, eq: 0, down: 0 };
       const ids = done.map((d) => d.S.id).join(',');
       const rows = P.exos.map((ex, xi) => {
         const cells = done.map((d) => cellOf(d.S, ex));
         const shown = cells.filter(Boolean).pop();
-        const prevOf = (i) => { for (let j = i - 1; j >= 0; j--) if (cells[j]) return cells[j]; return null; };
-        const vLast = n >= 2 ? verdictOf(cells[n - 1], prevOf(n - 1)) : null; if (vLast) counts[vLast]++;
+        const prevOf = (i) => { for (let j = i - 1; j >= 0; j--) if (cells[j]) return done[j].S; return null; };
+        const vOf = (i) => (cells[i] ? verdictOf(ex, done[i].S, prevOf(i)) : null);
+        const vLast = n >= 2 ? vOf(n - 1) : null; if (vLast) counts[vLast]++;
         const isS = ex.unit === 's';
         return `<div class="tcmp" data-muhist="${P.id}|${xi}|${ids}" role="button" tabindex="0" style="${cols};cursor:pointer"><div style="min-width:0;font-size:12.5px;line-height:1.25">${esc(ex.label || exoFr(shown ? shown.e : ex.e))} <span class="small" style="color:var(--muscu)">›</span></div>${cells.map((c, i) => {
           if (!c) return '<div class="r"><span class="v" style="color:var(--muted)">–</span></div>';
-          const v = verdictOf(c, prevOf(i)), arrow = v === 'up' ? '↑' : v === 'down' ? '↓' : v === 'eq' ? '=' : '';
+          const v = vOf(i), arrow = v === 'up' ? '↑' : v === 'down' ? '↓' : v === 'eq' ? '=' : '';
           return `<div class="r"><span class="v">${c.top != null ? fr1(c.top) : (isS ? '' : 'PDC')}${arrow ? ` <span class="d ${v}">${arrow}</span>` : ''}</span><span class="small">${c.sets}×${Math.round(c.reps / c.sets)}${isS ? ' s' : ''}</span></div>`; }).join('') || '<div></div>'}</div>`;
       }).join('');
       const last = done[n - 1];
@@ -1664,7 +1670,7 @@
         ${n === 0 ? `<p style="margin:12px 0 0;font-size:14px;color:var(--soft)">Pas encore de séance « Cockpit ${MU_TYPE} » enregistrée${waiting.length ? ' avec son détail' : ''}. Le tableau se remplira au fil de tes séances ${MU_TYPE}, et la comparaison commence dès la 2<sup>e</sup>.</p>` : n === 1 ? `<p class="small" style="margin:10px 0 0">Une seule séance ${MU_TYPE} pour l'instant : la comparaison démarre à la prochaine.</p>` : ''}
         ${waiting.length ? `<p class="small" style="margin:8px 0 0;color:var(--warn-ic)">⏳ ${waiting.map((w) => dd(w.date)).join(', ')} : détail en attente de la prochaine synchro.</p>` : ''}
         <p class="small" style="margin:10px 0 0;color:var(--soft)">Touche un exercice pour voir chaque série (charge et répétitions), ou une date pour toute la séance.</p>
-        <p class="small" style="margin:6px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ = plus lourd, ou même charge avec plus de répétitions, que la séance ${MU_TYPE} d'avant. PDC = poids du corps.</p>
+        <p class="small" style="margin:6px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ / ↓ = volume des séries prévues (charge × répétitions) en hausse / en baisse de plus de 2 % par rapport à la séance ${MU_TYPE} d'avant ; gainage : ±5 s de marge (le temps d'appuyer sur la montre). PDC = poids du corps.</p>
       </section>`);
     }
 
