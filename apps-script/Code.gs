@@ -20,7 +20,8 @@ const CODE_STRAVA          = '';   // à remplir à l'étape 2 (le code récupé
 const FUSEAU = 'Europe/Paris';
 const MAX_DETAILS_PAR_SYNCHRO = 25;   // limite les appels Strava (quota : 100 lectures / 15 min)
 const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
-const RECORDS = { '1k': '1 km', '5k': '5 km', '10k': '10 km', '15k': '15 km', 'Half-Marathon': 'Semi-marathon', 'Marathon': 'Marathon' };
+// Noms des « best efforts » Strava (comparés sans tenir compte des majuscules : Strava écrit « 5K », « 10K »…)
+const RECORDS = { '1k': '1 km', '5k': '5 km', '10k': '10 km', '15k': '15 km', 'half-marathon': 'Semi-marathon', 'marathon': 'Marathon' };
 const ORDRE_RECORDS = ['1 km', '5 km', '10 km', '15 km', 'Semi-marathon', 'Marathon'];
 
 // ---------------------------------------------------------------------
@@ -449,7 +450,7 @@ function majRecords_(data, d) {
   if (d.max_speed && d.max_speed * 3.6 > 30) return; // vitesse anormale : on ne compte pas
   data.records = data.records || [];
   d.best_efforts.forEach(be => {
-    const label = RECORDS[be.name];
+    const label = RECORDS[String(be.name || '').toLowerCase().replace(/\s+/g, '')];
     if (!label) return;
     const rec = data.records.find(r => r.label === label);
     const source = rec && data.activities.find(a => String(a.id) === String(rec.activity_id));
