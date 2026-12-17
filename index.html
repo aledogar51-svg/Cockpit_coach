@@ -139,7 +139,7 @@
   .chart{display:block;width:100%;height:auto;margin-top:8px} .chart-l{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:2px}
   .cmp{display:grid;grid-template-columns:minmax(0,1fr) 70px 54px;gap:2px 10px;align-items:center;padding:7px 0;border-bottom:1px solid #1F2328}
   .cmp .h{font-size:11px;color:var(--muted)} .cmp .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
-  .cmp .v{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700} .d{font-size:11px} .d.up{color:#A8E6B8} .d.down{color:#FF9B8A} .d.eq{color:var(--muted)} .d.new{color:var(--muscu)}
+  .cmp .v{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700} .d{font-size:11px} .d.up{color:#A8E6B8} .d.down{color:#FF9B8A} .d.eq{color:var(--muted)} .d.short{color:#FFB547} .d.new{color:var(--muscu)}
   .tcmp{display:grid;gap:2px 8px;align-items:center;padding:7px 0;border-bottom:1px solid #1F2328} .tcmp .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end} .tcmp .v{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;white-space:nowrap} .tcmp .small{font-size:10.5px}
   .verdicts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px} .verdicts div{border-radius:10px;padding:8px;text-align:center} .verdicts b{display:block;font-family:'Space Grotesk',sans-serif;font-size:18px} .verdicts span{font-size:11px;color:var(--muted)}
   select.pick{width:100%;min-height:44px;border-radius:12px;border:1px solid #2A2F35;background:var(--bg);color:var(--ink);padding:0 12px;font-size:14px;margin-top:10px}
@@ -233,7 +233,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-11 · tirage vertical triangle';
+  const APP_VERSION = '2026-12-17 · repos court, express, changement d’exercice';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -970,7 +970,9 @@
       let off = 0, streak = 0, raised = false;
       hist.slice().reverse().forEach((H) => {
         const P = plannedSets(ex, H);
-        const ok = P.length >= ex.s && P.every((t) => t.r >= ex.r[1] + off - (ex.unit === 's' ? 3 : 0));   // gainage : 3 s de marge (appui sur la montre)
+        const okT = (t) => t.r >= ex.r[1] + off - (ex.unit === 's' ? 3 : 0);   // gainage : 3 s de marge (appui sur la montre)
+        const ok = P.length >= ex.s && P.every(okT);
+        if (!ok && P.length && missedShort(P, okT)) return;   // repos court : séance neutre
         streak = ok ? streak + 1 : 0; raised = false;
         if (streak >= NEED) { off += stepR; streak = 0; raised = true; }
       });
@@ -995,10 +997,30 @@
     const atW = raw.filter((x) => x.kg === W), minR = Math.min(...atW.map((x) => x.r)), maxR = Math.max(...atW.map((x) => x.r));
     const lastTxt = `Dernière fois (${dd}) : ${fr1(W)} kg × ${minR === maxR ? minR : minR + '–' + maxR}`;
     // séances d'affilée (les plus récentes) où toutes les séries prévues sont à W kg ou plus et au maximum de répétitions
-    let streak = 0;
+    let streak = 0, neutral = 0;
+    const okW = (t) => t.kg != null && t.kg >= W && t.r >= ex.r[1];
     for (const H of hist) {
       const P = plannedSets(ex, H);
-      if (P.length >= ex.s && P.every((t) => t.kg != null && t.kg >= W && t.r >= ex.r[1])) streak++; else break;
+      if (P.length >= ex.s && P.every(okW)) streak++;
+      else if (missedShort(P, okW)) { neutral++; continue; }   // repos court : ni +1, ni remise à zéro
+      else break;
+    }
+    // retour en arrière : 2 séances d'affilée sous le bas de la fourchette à cette charge (hors repos court) → −10 %
+    if (!streak) {
+      let fails = 0;
+      for (const H of hist) {
+        const P = plannedSets(ex, H).filter((t) => t.kg != null && t.kg >= W);
+        if (!P.length) break;
+        // sous l'objectif = moyenne des séries prévues sous le bas de la fourchette (une dernière série un peu juste ne suffit pas)
+        if (P.reduce((t, x) => t + x.r, 0) / P.length >= ex.r[0]) break;
+        const low = P.filter((t) => t.r < ex.r[0]);
+        if (low.every((t) => t.short)) continue;
+        if (++fails >= 2) break;
+      }
+      if (fails >= 2) {
+        const st = stepOf(ex), down = Math.max(st, Math.floor((W * 0.9) / st) * st);
+        if (down < W) return { ...R, kg: Math.round(down * 10) / 10, why: `${lastTxt}. Moins de ${ex.r[0]} répétitions en moyenne 2 séances d'affilée : on redescend à ${fr1(down)} kg (−10 %) pour remonter proprement.`, down: true };
+      }
     }
     if (streak >= NEED) {
       let next;
@@ -1007,6 +1029,9 @@
         next = seen.length && (seen[0] <= W * 1.15 || seen[0] - W <= 2.5) ? seen[0] : W + 2.5;
       } else next = W + (ex.inc || (/dumbbell/i.test(ex.e) ? 2 : 2.5));
       return { ...R, kg: next, why: `${lastTxt}. Objectif atteint ${NEED} séances d'affilée : on monte à ${fr1(next)} kg.`, up: true };
+    }
+    if (neutral && hist.length && !plannedSets(ex, hist[0]).every(okW) && missedShort(plannedSets(ex, hist[0]), okW)) {
+      return { ...R, kg: W, why: `${lastTxt} ⏱ avec des repos courts : cette séance ne compte pas. On reste à ${fr1(W)} kg${streak ? ` (objectif atteint ${fois(streak)} sur ${NEED})` : ''}.` };
     }
     if (streak) return { ...R, kg: W, why: `${lastTxt}. Objectif atteint ${fois(streak)} sur ${NEED} d'affilée : on reste à ${fr1(W)} kg, on monte ${streak === NEED - 1 ? 'après la prochaine si tu le refais' : 'après ' + NEED + ' séances au maximum'}.` };
     return { ...R, kg: W, why: `${lastTxt}. Vise ${ex.r[1]} répétitions sur chaque série prévue, ${NEED} séances d'affilée, avant d'augmenter.` };
@@ -1061,6 +1086,11 @@
     if (known.length) parts.push(`<section class="card"><div class="row"><span class="label">Durée moyenne des séances</span><span class="small">3 dernières</span></div>
       <div style="display:grid;grid-template-columns:repeat(${PROGRAMME.length},1fr);gap:8px;margin-top:10px">${PROGRAMME.map((P) => `<div style="background:${P.id === fast ? '#12261A' : '#1B1F24'};border-radius:12px;padding:9px 6px;text-align:center"><div class="small">Séance ${P.id}</div><div class="num" style="font-size:17px;margin-top:2px;color:${P.id === fast ? '#7EE2A8' : 'var(--text)'}">${DUR[P.id] ? fmtDur(DUR[P.id].m) : '–'}</div></div>`).join('')}</div>
       <p class="small" style="margin:8px 0 0">Pressé ? La plus courte est en vert. Durée réelle des séances enregistrées (montre ou Strava).</p></section>`);
+    { let wp = {}; try { wp = JSON.parse(localStorage.getItem('cockpit.watchplan.v1') || '{}'); } catch (e) { /* */ }
+      const at = wp.at ? new Date(wp.at) : null, cg = getChg();
+      parts.push(`<section class="card"><div class="row"><span class="label">Montre</span><span class="small">${at ? `plan envoyé le ${at.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'plan pas encore envoyé'}</span></div>
+        <div class="row" style="margin-top:10px"><span style="font-size:14px">Changement d'exercice</span><div style="display:flex;align-items:center;gap:8px"><button class="btn ghost" data-chg="-30" style="min-height:36px;width:40px;padding:0" aria-label="Moins 30 secondes">−</button><span class="num" style="min-width:64px;text-align:center">${fmtSec(cg)}</span><button class="btn ghost" data-chg="30" style="min-height:36px;width:40px;padding:0" aria-label="Plus 30 secondes">+</button></div></div>
+        <p class="small" style="margin:8px 0 0">Chrono lancé sur la montre après la dernière série d'un exercice, à la place du repos. Le même pour tous les exercices. Le plan de la montre se met à jour à chaque ouverture de Cockpit.</p></section>`); }
     PROGRAMME.forEach((P) => {
       const total = sum(P.exos, (x) => x.s);
       parts.push(`<section class="card">
@@ -1101,6 +1131,7 @@
   function restMap() { try { return JSON.parse(localStorage.getItem('cockpit.rest.v1') || '{}'); } catch (e) { return {}; } }
   function restFor(pid, x) { const v = restMap()[pid + ':' + x.e]; return v ? v : defaultRest(x); }
   function setRest(pid, x, v) {
+    Object.values((DATA && DATA.muscu) || {}).forEach((w) => { delete w._exp; });   // les repos courts dépendent du repos prévu
     const m = restMap(), k = pid + ':' + x.e;
     v = Math.max(15, Math.min(600, v));
     if (v === defaultRest(x)) delete m[k]; else m[k] = v;
@@ -1135,11 +1166,32 @@
     });
   }
   // séries prévues d'un exercice dans une séance (les séries en plus, au-delà de ex.s, ne comptent pas pour l'objectif)
-  function plannedSets(ex, S) {
-    const names = [ex.e, ...(ex.alt || [])], out = [];
-    ((DATA.muscu[S.id] || {}).sets || []).forEach(([e, kg, r, n]) => { if (names.includes(e)) for (let i = 0; i < (n || 1); i++) out.push({ kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0 }); });
-    return out.slice(0, ex.s);
+  // changement d'exercice (repos après la dernière série d'un exercice) : réglable, identique pour tous les exercices
+  function getChg() { try { const v = +localStorage.getItem('cockpit.chg.v1'); if (v >= 30) return v; } catch (e) { /* */ } return 240; }
+  function setChg(v) { try { localStorage.setItem('cockpit.chg.v1', String(Math.max(60, Math.min(600, v)))); } catch (e) { /* */ } }
+  function progOf(e) { for (const P of PROGRAMME) for (const x of P.exos) if ([x.e, ...(x.alt || [])].includes(e)) return { P, x }; return null; }
+  // séries de la séance, une par une, avec le vrai repos envoyé par la montre :
+  // short = repos court (< 70 % du repos prévu, < 50 % du changement d'exercice pour la 1re série), ou séance en mode express
+  function expandSession(id) {
+    const w = (DATA.muscu || {})[id]; if (!w) return [];
+    if (w._exp) return w._exp;
+    const out = [], seen = {};
+    (w.sets || []).forEach(([e, kg, r, n]) => { for (let i = 0; i < (n || 1); i++) out.push({ e, kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0 }); });
+    out.forEach((x, i) => {
+      const rest = Array.isArray(w.rest) ? w.rest[i] : null, base = x.e.startsWith(WARM) ? null : x.e, k = base ? (seen[base] = (seen[base] || 0) + 1) - 1 : 0;
+      const po = base && progOf(base), planned = !po ? null : k === 0 ? getChg() : restFor(po.P.id, po.x);
+      x.rest = rest == null ? null : +rest;
+      x.short = !!base && (!!w.exp || (x.rest != null && planned != null && x.rest < (k === 0 ? 0.5 : 0.7) * planned));
+    });
+    Object.defineProperty(w, '_exp', { value: out, enumerable: false, configurable: true });
+    return out;
   }
+  function plannedSets(ex, S) {
+    const names = [ex.e, ...(ex.alt || [])];
+    return expandSession(S.id).filter((x) => names.includes(x.e)).slice(0, ex.s);
+  }
+  // séance « neutre » : les séries sous l'objectif ont toutes été faites après un repos court (ou en mode express)
+  const missedShort = (P, ok) => { const miss = P.filter((t) => !ok(t)); return miss.length > 0 && miss.every((t) => t.short); };
   const fois = (n) => `${n} séance${n > 1 ? 's' : ''}`;
 
   function lastSetsText(S, x) {
@@ -1154,23 +1206,22 @@
     return sameKg ? `${k(sets[0][0])} x ${sets.map((t) => t[1] + unit).join(' · ')}` : sets.map((t) => `${t[0] == null ? 'PDC' : fr1(t[0])}x${t[1]}${unit}`).join(' · ');
   }
   // volume (kg × reps) et reps de la dernière fois sur cet exercice, pour le récap de la montre
+  // volume et répétitions des séries prévues (comparaison sur la montre)
   function lastVolume(S, x) {
     if (!S) return null;
-    const names = [x.e, ...(x.alt || [])], raw = ((DATA.muscu || {})[S.id] || {}).sets || [];
-    let v = 0, r = 0, n = 0;
-    raw.forEach(([e, kg, reps, k]) => { if (names.includes(e)) { k = k || 1; v += (+kg || 0) * (+reps || 0) * k; r += (+reps || 0) * k; n += k; } });
-    return n ? { v: Math.round(v), r } : null;
+    const P = plannedSets(x, S);
+    return P.length ? { v: Math.round(P.reduce((t, y) => t + (y.kg || 0) * y.r, 0)), r: P.reduce((t, y) => t + y.r, 0) } : null;
   }
   function watchPlan() {
     const all = muscuSessions(), R = rotationInfo(all);
     const lastOfType = (id) => R.list.find((it) => it.r && it.r.id === id && it.S);
     const step = stepOf;
     return {
-      v: 1, d: new Date().toISOString().slice(0, 10), next: R.next,
+      v: 1, d: new Date().toISOString().slice(0, 10), ts: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), next: R.next,
       s: PROGRAMME.map((P) => { const L = lastOfType(P.id); return {
         id: P.id, t: P.titre.replace(/^Séance [A-D] · /, ''),
         pd: L ? L.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : null,
-        pvt: L && L.S ? Math.round(L.S.vol) : null,
+        pvt: L && L.S ? P.exos.reduce((t, x) => { const lv = lastVolume(L.S, x); return t + (lv ? lv.v : 0); }, 0) || null : null, cg: getChg(),
         x: P.exos.flatMap((x) => { const pr = proposeCharge(x, all, P.id); const lv = lastVolume(L && L.S, x); const main = { pv: lastSetsText(L && L.S, x), pvv: lv ? lv.v : null, pvr: lv ? lv.r : null, n: WATCH_NAME[x.e] || (x.label || exoFr(x.e)).slice(0, 22), e: x.e, s: x.s, lo: pr.lo ?? x.r[0], hi: pr.hi ?? x.r[1], kg: pr.kg == null ? null : Math.round(pr.kg * 10) / 10, st: step(x), rp: restFor(P.id, x), t: x.unit === 's' ? 1 : 0, sd: x.cote ? 1 : 0, tg: x.cote ? (pr.hi ?? x.r[1]) : null };
           const st = step(x), wk = x.warm ? warmKg(x, pr.kg, st) : null;
           const w = { pv: null, pvv: null, pvr: null, n: 'Échauff. ' + (WATCH_NAME[x.e] || (x.label || exoFr(x.e))).slice(0, 14), e: WARM + x.e, s: 1, lo: 10, hi: 10, kg: wk, st, rp: 90, t: 0, sd: 0, tg: null };
@@ -1183,12 +1234,12 @@
     if (!url || !key || !DATA) return;
     let plan; try { plan = JSON.stringify(watchPlan()); } catch (e) { return; }
     let prev = {}; try { prev = JSON.parse(localStorage.getItem('cockpit.watchplan.v1') || '{}'); } catch (e) {}
-    const body = plan.replace(/"d":"[^"]*",/, '');
+    const body = plan.replace(/"d":"[^"]*",/, '').replace(/"ts":"[^"]*",/, '');
     if (prev.body === body && Date.now() - (prev.at || 0) < 12 * 3600e3) return;
     try {
       const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}&action=plan`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: plan, redirect: 'follow' });
       const j = await r.json();
-      if (j && j.ok) localStorage.setItem('cockpit.watchplan.v1', JSON.stringify({ body, at: Date.now() }));
+      if (j && j.ok) { localStorage.setItem('cockpit.watchplan.v1', JSON.stringify({ body, at: Date.now() })); if (TAB === 'muscu') { const y = window.scrollY; render(); window.scrollTo(0, y); } }
     } catch (e) { /* la montre gardera le plan précédent */ }
   }
 
@@ -1223,13 +1274,9 @@
   // ---------- Détail série par série (onglet Mon suivi > Est-ce que je progresse ?) ----------
   // séries d'un exercice dans une séance, dans l'ordre, échauffement compris
   function setsDetail(S, names) {
-    const out = [];
-    ((DATA.muscu[S.id] || {}).sets || []).forEach(([e, kg, r, n]) => {
-      const w = e.startsWith(WARM), b = w ? e.slice(WARM.length) : e;
-      if (names.includes(b)) for (let i = 0; i < (n || 1); i++) out.push({ kg: kg == null || +kg === 0 ? null : +kg, r: +r || 0, warm: w });
-    });
-    return out;
+    return expandSession(S.id).filter((x) => names.includes(x.e.startsWith(WARM) ? x.e.slice(WARM.length) : x.e)).map((x) => ({ ...x, warm: x.e.startsWith(WARM) }));
   }
+  function fmtSec(v) { return v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : `${v} s`; }
   function setsDetailHtml(list, ex) {
     if (!list.length) return '<div class="small" style="color:var(--muted)">Pas fait</div>';
     const isS = ex && ex.unit === 's', planned = ex ? ex.s : 99;
@@ -1239,7 +1286,7 @@
       const lab = x.warm ? 'Échauff.' : extra ? `+${k}` : `S${k}`;
       const kg = x.kg != null ? `${fr1(x.kg)} kg` : isS ? '' : 'PDC';
       return `<div style="background:${x.warm ? '#1B1F24' : extra ? '#241C3A' : '#20252B'};border-radius:10px;padding:6px 9px;min-width:74px">
-        <div class="small" style="color:${extra ? '#B79CFF' : 'var(--muted)'}">${lab}</div>
+        <div class="small" style="color:${extra ? '#B79CFF' : 'var(--muted)'}">${lab}${x.short && !x.warm ? ` <span title="repos court${x.rest != null ? ' : ' + x.rest + ' s' : ''}">⏱${x.rest != null ? ' ' + fmtSec(x.rest) : ''}</span>` : ''}</div>
         <div class="num" style="font-size:14px;color:${x.warm ? 'var(--muted)' : 'var(--ink)'}">${kg}${kg ? ' × ' : ''}${x.r}${isS ? ' s' : ''}</div></div>`; }).join('')}</div>`;
   }
   function openInfo(html) {
@@ -1639,25 +1686,26 @@
       const done = ofType.filter((x) => x.S).slice(0, 4).reverse(), waiting = ofType.filter((x) => !x.S);
       const cellOf = (S, ex) => { const names = [ex.e, ...(ex.alt || [])]; return S.exos.find((y) => names.includes(y.e)) || null; };
       // ↑ / = / ↓ sur les séries prévues : volume (charge × répétitions) à ±2 %, répétitions au poids du corps, durée moyenne à ±5 s pour le gainage
-      const verdictOf = (ex, SA, SB) => { if (!SA || !SB) return null;
+      const verdictOf = (ex, SA, SB) => { const v = verdict0(ex, SA, SB); return v === 'down' && plannedSets(ex, SA).some((t) => t.short) ? 'short' : v; };
+      const verdict0 = (ex, SA, SB) => { if (!SA || !SB) return null;
         const A = plannedSets(ex, SA), B = plannedSets(ex, SB); if (!A.length || !B.length) return null;
         if (ex.unit === 's') { const d = A.reduce((t, x) => t + x.r, 0) / A.length - B.reduce((t, x) => t + x.r, 0) / B.length; return Math.abs(d) <= 5 ? 'eq' : d > 0 ? 'up' : 'down'; }
         const vol = (L) => L.reduce((t, x) => t + (x.kg || 0) * x.r, 0), vA = vol(A), vB = vol(B);
         if (vA || vB) { if (!vB) return 'up'; const q = vA / vB; return q > 1.02 ? 'up' : q < 0.98 ? 'down' : 'eq'; }
         const rA = A.reduce((t, x) => t + x.r, 0), rB = B.reduce((t, x) => t + x.r, 0); return rA > rB ? 'up' : rA < rB ? 'down' : 'eq'; };
       const n = done.length, cols = `grid-template-columns:minmax(0,1fr) repeat(${Math.max(n, 1)},${n > 3 ? 54 : 62}px)`;
-      const counts = { up: 0, eq: 0, down: 0 };
+      const counts = { up: 0, eq: 0, down: 0, short: 0 };
       const ids = done.map((d) => d.S.id).join(',');
       const rows = P.exos.map((ex, xi) => {
         const cells = done.map((d) => cellOf(d.S, ex));
         const shown = cells.filter(Boolean).pop();
         const prevOf = (i) => { for (let j = i - 1; j >= 0; j--) if (cells[j]) return done[j].S; return null; };
         const vOf = (i) => (cells[i] ? verdictOf(ex, done[i].S, prevOf(i)) : null);
-        const vLast = n >= 2 ? vOf(n - 1) : null; if (vLast) counts[vLast]++;
+        const vLast = n >= 2 ? vOf(n - 1) : null; if (vLast) counts[vLast === 'short' ? 'eq' : vLast]++;
         const isS = ex.unit === 's';
         return `<div class="tcmp" data-muhist="${P.id}|${xi}|${ids}" role="button" tabindex="0" style="${cols};cursor:pointer"><div style="min-width:0;font-size:12.5px;line-height:1.25">${esc(ex.label || exoFr(shown ? shown.e : ex.e))} <span class="small" style="color:var(--muscu)">›</span></div>${cells.map((c, i) => {
           if (!c) return '<div class="r"><span class="v" style="color:var(--muted)">–</span></div>';
-          const v = vOf(i), arrow = v === 'up' ? '↑' : v === 'down' ? '↓' : v === 'eq' ? '=' : '';
+          const v = vOf(i), arrow = v === 'up' ? '↑' : v === 'down' ? '↓' : v === 'eq' ? '=' : v === 'short' ? '⏱' : '';
           return `<div class="r"><span class="v">${c.top != null ? fr1(c.top) : (isS ? '' : 'PDC')}${arrow ? ` <span class="d ${v}">${arrow}</span>` : ''}</span><span class="small">${c.sets}×${Math.round(c.reps / c.sets)}${isS ? ' s' : ''}</span></div>`; }).join('') || '<div></div>'}</div>`;
       }).join('');
       const last = done[n - 1];
@@ -1670,7 +1718,7 @@
         ${n === 0 ? `<p style="margin:12px 0 0;font-size:14px;color:var(--soft)">Pas encore de séance « Cockpit ${MU_TYPE} » enregistrée${waiting.length ? ' avec son détail' : ''}. Le tableau se remplira au fil de tes séances ${MU_TYPE}, et la comparaison commence dès la 2<sup>e</sup>.</p>` : n === 1 ? `<p class="small" style="margin:10px 0 0">Une seule séance ${MU_TYPE} pour l'instant : la comparaison démarre à la prochaine.</p>` : ''}
         ${waiting.length ? `<p class="small" style="margin:8px 0 0;color:var(--warn-ic)">⏳ ${waiting.map((w) => dd(w.date)).join(', ')} : détail en attente de la prochaine synchro.</p>` : ''}
         <p class="small" style="margin:10px 0 0;color:var(--soft)">Touche un exercice pour voir chaque série (charge et répétitions), ou une date pour toute la séance.</p>
-        <p class="small" style="margin:6px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ / ↓ = volume des séries prévues (charge × répétitions) en hausse / en baisse de plus de 2 % par rapport à la séance ${MU_TYPE} d'avant ; gainage : ±5 s de marge (le temps d'appuyer sur la montre). PDC = poids du corps.</p>
+        <p class="small" style="margin:6px 0 0">Par case : charge la plus lourde (kg) et séries × répétitions moyennes. ↑ / ↓ = volume des séries prévues (charge × répétitions) en hausse / en baisse de plus de 2 % par rapport à la séance ${MU_TYPE} d'avant ; gainage : ±5 s de marge (le temps d'appuyer sur la montre). ⏱ = en baisse mais avec des repos courts (ou en mode express) : ça ne compte pas. PDC = poids du corps.</p>
       </section>`);
     }
 
@@ -1776,6 +1824,7 @@
     v.querySelectorAll('[data-mutype]').forEach((b) => b.addEventListener('click', () => { MU_TYPE = b.dataset.mutype; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-mus]').forEach((b) => b.addEventListener('click', () => { MU_SESSION = b.dataset.mus; const y = window.scrollY; render(); window.scrollTo(0, y); }));
     if (TAB === 'muscu' && DATA) wireMuscleImage(v, muscuSessions());
+    v.querySelectorAll('[data-chg]').forEach((b) => b.addEventListener('click', () => { setChg(getChg() + +b.dataset.chg); Object.values(DATA.muscu || {}).forEach((w) => { delete w._exp; }); const y = window.scrollY; render(); window.scrollTo(0, y); pushWatchPlan(); }));
     v.querySelectorAll('[data-pdc]').forEach((b) => b.addEventListener('click', () => { setPdc(Math.round((getPdc() + +b.dataset.pdc) * 2) / 2); const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-niv]').forEach((r) => { const go = () => { MU_NIV_OPEN = MU_NIV_OPEN === r.dataset.niv ? null : r.dataset.niv; const y = window.scrollY; render(); window.scrollTo(0, y); }; r.addEventListener('click', go); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
     const pick = v.querySelector('#mu-exo'); if (pick) pick.addEventListener('change', () => { MU_EXO = pick.value; const y = window.scrollY; render(); window.scrollTo(0, y); });

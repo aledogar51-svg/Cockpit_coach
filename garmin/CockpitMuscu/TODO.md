@@ -1,12 +1,9 @@
-# À faire à la prochaine mise à jour de la montre (v1.9)
+# Fait en v1.9 (17/12/2026)
 
-Demandé le 10/12/2026 — ne pas coder avant le feu vert d'Anthony.
-
-- [ ] Vibration 15 s avant la fin du repos : plus longue et plus forte (à peine perceptible en v1.8).
-- [ ] Quand on enlève la montre, l'appli se met en pause puis se coupe : elle doit continuer.
-- [ ] Échauffement (étape « Échauff. » du développé couché barre et haltères) : hors du récap de fin de séance (volume, objectifs) ; s'il est sauté, ne pas le reproposer en fin de séance.
-- [ ] Récap de la montre : gainage, 3 s de marge sur l'objectif (comme dans Cockpit depuis le 11/12) ; comparaison au volume des séries prévues.
-
-# Cockpit (appli) — même lot
-
-- [x] (fait le 10/12) Séances proposées : afficher la durée moyenne réelle de chaque séance (3 dernières du même type), pour choisir une séance plus courte quand on est pressé.
+- Vibration 15 s avant la fin du repos plus forte (deux impulsions de 350 ms à 100 %).
+- Chrono qui continue quand l'écran est caché ; séance gardée en mémoire et reprise depuis l'accueil si l'appli est coupée.
+- Échauffement hors récap, pas reproposé s'il est sauté.
+- Récap aligné sur Cockpit (séries prévues, 3 s de marge au gainage).
+- Changement d'exercice : chrono dédié après la dernière série (réglable dans Cockpit, 4 min par défaut).
+- Vrai repos avant chaque série envoyé au script ; mode express (repos à 60 %).
+- Heure du plan sur l'accueil.

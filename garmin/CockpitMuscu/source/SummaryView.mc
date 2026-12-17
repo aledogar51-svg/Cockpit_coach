@@ -26,6 +26,7 @@ class SummaryView extends WatchUi.View {
     var rows = [] as Array;    // une ligne par exercice fait : { n, st (0 sous, 1 fourchette, 2 atteint), sets, best, d (écart), unit }
     var reached = 0;  // exercices à l'objectif (fourchette ou mieux)
     var vol = 0.0;
+    var volP = 0.0;   // volume des séries prévues (comparaison)
 
     function initialize(seance, res, duration, calories, avg, max) {
         View.initialize();
@@ -53,9 +54,15 @@ class SummaryView extends WatchUi.View {
         var exos = S["x"] as Array;
         for (var i = 0; i < exos.size(); i++) {
             var e = exos[i] as Dictionary;
+            if (e["e"].toString().find("Warmup ") == 0) {
+                continue;   // échauffement : hors récap (ni volume, ni objectif)
+            }
             var n = 0;
             var v = 0.0;
+            var vp = 0.0;   // volume des séries prévues seulement (comparaison avec la dernière fois)
             var r = 0;
+            var rp = 0;
+            var tol = e["t"] == 1 ? 3 : 0;   // gainage : 3 s de marge (le temps d'appuyer sur la montre)
             var allHi = true;
             var allLo = true;
             var topKg = null;
@@ -67,17 +74,24 @@ class SummaryView extends WatchUi.View {
                 n += 1;
                 var reps = x[2] as Number;
                 r += reps;
+                var planned = n <= (e["s"] as Number);
+                if (planned) {
+                    rp += reps;
+                }
                 if (x[1] != null) {
                     v += (x[1] as Float) * reps;
+                    if (planned) {
+                        vp += (x[1] as Float) * reps;
+                    }
                     if (topKg == null || x[1] > topKg) {
                         topKg = x[1];
                     }
                 }
                 // l'objectif ne regarde que les séries prévues (les séries en plus comptent seulement dans le volume)
-                if (n <= (e["s"] as Number) && reps < (e["hi"] as Number)) {
+                if (planned && reps + tol < (e["hi"] as Number)) {
                     allHi = false;
                 }
-                if (n <= (e["s"] as Number) && reps < (e["lo"] as Number)) {
+                if (planned && reps + tol < (e["lo"] as Number)) {
                     allLo = false;
                 }
             }
@@ -85,6 +99,7 @@ class SummaryView extends WatchUi.View {
                 continue;   // exercice sauté : pas dans le détail
             }
             vol += v;
+            volP += vp;
             var full = n >= (e["s"] as Number);
             var st = full && allHi ? 2 : (full && allLo ? 1 : 0);
             if (st > 0) {
@@ -96,10 +111,10 @@ class SummaryView extends WatchUi.View {
             if (topKg == null) {
                 unit = e["t"] == 1 ? " s" : " reps";
                 if (e["pvr"] != null) {
-                    d = r - (e["pvr"] as Number);
+                    d = rp - (e["pvr"] as Number);
                 }
             } else if (e["pvv"] != null) {
-                d = Math.round(v - (e["pvv"] as Number)).toNumber();
+                d = Math.round(vp - (e["pvv"] as Number)).toNumber();
             }
             rows.add({ "n" => e["n"], "st" => st, "sets" => n, "d" => d, "unit" => unit });
         }
@@ -191,7 +206,7 @@ class SummaryView extends WatchUi.View {
             dc.drawText(w / 2, h * 0.70, Graphics.FONT_LARGE, fmtKg(vol / 1000) + " t", c);
             line(dc, h * 0.80, "rien à comparer", SUM_MUTED, [Graphics.FONT_XTINY]);
         } else {
-            var d = vol - (pvt as Number);
+            var d = volP - (pvt as Number);
             var pct = Math.round(d * 100 / (pvt as Number)).toNumber();
             dc.setColor(d >= 0 ? SUM_GREEN : SUM_RED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.70, Graphics.FONT_LARGE, (d >= 0 ? "+" : "-") + fmtKg((d >= 0 ? d : -d) / 1000) + " t", c);

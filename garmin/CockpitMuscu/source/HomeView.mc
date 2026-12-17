@@ -5,7 +5,11 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.PersistedContent;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
+
+const SUM_ORANGE_H = 0xFFA040;
 
 class HomeView extends WatchUi.View {
 
@@ -68,14 +72,52 @@ class HomeView extends WatchUi.View {
             plan = data;
             Application.Storage.setValue("plan", data);
             idx = indexOf(data["next"]);
-            var d = data["d"] == null ? "" : data["d"].toString();
-            status = d.length() >= 10 ? "Plan du " + d.substring(8, 10) + "/" + d.substring(5, 7) + " à jour" : "Plan à jour";
+            status = planLabel();
         } else if (code == 200 && data instanceof Dictionary && data["error"] != null) {
             status = data["error"].toString();
         } else {
             status = "Pas de réseau (" + code.toString() + ")" + (plan != null ? ", plan en mémoire" : "");
         }
         WatchUi.requestUpdate();
+    }
+
+    // « Plan du 17/12 07:52 » : quand Cockpit a envoyé le plan
+    function planLabel() as String {
+        var p = plan;
+        if (p == null) {
+            return "Aucun plan";
+        }
+        var d = p["d"] == null ? "" : p["d"].toString();
+        var ts = p["ts"] == null ? "" : " " + p["ts"].toString();
+        return d.length() >= 10 ? "Plan du " + d.substring(8, 10) + "/" + d.substring(5, 7) + ts : "Plan à jour";
+    }
+
+    // séance en cours gardée en mémoire (appli coupée pendant la séance), le jour même
+    function live() {
+        var L = Application.Storage.getValue("live");
+        if (!(L instanceof Dictionary)) {
+            return null;
+        }
+        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var today = g.year.toString() + "-" + (g.month as Number).format("%02d") + "-" + g.day.format("%02d");
+        if (!today.equals(L["d"]) || (L["r"] as Array).size() == 0) {
+            return null;
+        }
+        return L;
+    }
+
+    function seanceOf(id) {
+        var p = plan;
+        if (p == null) {
+            return null;
+        }
+        var s = p["s"] as Array;
+        for (var i = 0; i < s.size(); i++) {
+            if ((s[i] as Dictionary)["id"].equals(id)) {
+                return s[i];
+            }
+        }
+        return null;
     }
 
     function seance() {
@@ -101,8 +143,20 @@ class HomeView extends WatchUi.View {
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v1.8", c);
+        dc.drawText(w / 2, h * 0.16, Graphics.FONT_XTINY, "COCKPIT MUSCU · v1.9", c);
 
+        var L = live();
+        if (L != null && seanceOf(L["id"]) != null) {
+            dc.setColor(SUM_ORANGE_H, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.32, Graphics.FONT_LARGE, "Séance " + L["id"].toString(), c);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.5, Graphics.FONT_SMALL, "en cours depuis " + L["h"].toString(), c);
+            dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.6, Graphics.FONT_XTINY, (L["r"] as Array).size().toString() + " séries faites", c);
+            dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(w / 2, h * 0.68, Graphics.FONT_XTINY, "START pour reprendre", c);
+            return;
+        }
         var S = seance();
         if (S == null) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -145,9 +199,16 @@ class HomeDelegate extends WatchUi.InputDelegate {
     }
 
     function start() as Void {
+        var L = view.live();
+        if (L != null && view.seanceOf(L["id"]) != null) {
+            // reprise de la séance coupée : mêmes séries, même heure de début
+            var wl = new WorkoutView(view.seanceOf(L["id"]), view, L);
+            WatchUi.pushView(wl, new WorkoutDelegate(wl), WatchUi.SLIDE_LEFT);
+            return;
+        }
         var S = view.seance();
         if (S != null) {
-            var wv = new WorkoutView(S, view);
+            var wv = new WorkoutView(S, view, null);
             WatchUi.pushView(wv, new WorkoutDelegate(wv), WatchUi.SLIDE_LEFT);
         } else {
             view.fetchPlan();

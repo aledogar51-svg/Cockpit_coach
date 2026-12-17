@@ -51,8 +51,16 @@ class WorkoutView extends WatchUi.View {
     var t0 = 0;            // System.getTimer() au lancement de la séance
     var img = null;        // dessin de l'exercice affiché (chargé à la demande)
     var imgE = "";
+    var rests = [];         // vrai repos (s) avant chaque série enregistrée, aligné sur results (null = première série)
+    var lastEnd = 0;        // System.getTimer() à la fin de la dernière série
+    var setRest = null;     // vrai repos avant la série en cours
+    var express = false;    // mode express : repos raccourcis à 60 %
+    var xpUsed = false;     // le mode express a servi pendant la séance
+    var chg = false;        // le repos en cours est un changement d'exercice
+    var day = "";           // date de la séance (AAAA-MM-JJ)
 
-    function initialize(seance, homeView) {
+    // live : séance en cours gardée en mémoire (reprise après un arrêt de l'appli), sinon null
+    function initialize(seance, homeView, live) {
         View.initialize();
         S = seance;
         home = homeView;
@@ -62,31 +70,84 @@ class WorkoutView extends WatchUi.View {
             extra.add(0);
         }
         timer = new Timer.Timer();
+        t0 = System.getTimer();
+        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        startHM = g.hour.format("%02d") + ":" + g.min.format("%02d");
+        day = g.year.toString() + "-" + (g.month as Number).format("%02d") + "-" + g.day.format("%02d");
+        if (live instanceof Dictionary) {
+            restore(live as Dictionary);
+        }
         startSet();
+        setRest = null;
         session = ActivityRecording.createSession({
             :name => "Cockpit " + S["id"].toString(),
             :sport => Activity.SPORT_TRAINING,
             :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
         });
         session.start();
-        t0 = System.getTimer();
-        var g = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        startHM = g.hour.format("%02d") + ":" + g.min.format("%02d");
-    }
-
-    function onShow() as Void {
+        timerOn = true;
         timer.start(method(:onTick), 1000, true);
     }
 
+    var timerOn = false;
+
+    // le chrono continue même quand l'écran est caché (menu, montre retirée) : repos et vibrations restent justes
+    function onShow() as Void {
+        if (!timerOn) {
+            timerOn = true;
+            timer.start(method(:onTick), 1000, true);
+        }
+    }
+
     function onHide() as Void {
-        timer.stop();
+    }
+
+    // ---------- séance gardée en mémoire : si l'appli est coupée, on la reprend depuis l'accueil ----------
+    function persist() as Void {
+        var el = (System.getTimer() - t0) / 1000;
+        Application.Storage.setValue("live", {
+            "id" => S["id"], "d" => day, "h" => startHM, "t0" => Time.now().value() - el,
+            "ei" => ei, "sd" => setsDone, "xt" => extra, "r" => results, "re" => resEi, "rs" => rests,
+            "xp" => xpUsed, "ex" => express
+        });
+    }
+
+    function restore(L as Dictionary) as Void {
+        day = L["d"] as String;
+        startHM = L["h"] as String;
+        var el = Time.now().value() - (L["t0"] as Number);
+        t0 = System.getTimer() - (el > 0 ? el : 0) * 1000;
+        if ((L["sd"] as Array).size() == exos.size()) {
+            setsDone = L["sd"] as Array;
+            extra = L["xt"] as Array;
+        }
+        results = L["r"] as Array;
+        resEi = L["re"] as Array;
+        rests = L["rs"] instanceof Array ? L["rs"] as Array : [];
+        while (rests.size() < results.size()) {
+            rests.add(null);
+        }
+        xpUsed = L["xp"] == true;
+        express = L["ex"] == true;
+        for (var j = 0; j < results.size(); j++) {
+            var r = results[j] as Array;
+            if (r[1] != null) {
+                lastKg[r[0]] = r[1];
+            }
+        }
+        ei = L["ei"] as Number;
+        if (ei >= exos.size() || !isPending(ei)) {
+            var n = upcoming();
+            ei = n >= 0 ? n : 0;
+        }
+        si = setsDone[ei] as Number;
     }
 
     function onTick() as Void {
         var now = System.getTimer();
         if (restOn && !restPre && restLen > 15 && now >= restEnd - 15000) {
             restPre = true;
-            tick();          // plus que 15 s de repos
+            preBuzz();       // plus que 15 s de repos
         }
         if (restOn && !restBuzzed && now >= restEnd) {
             restBuzzed = true;
@@ -120,6 +181,7 @@ class WorkoutView extends WatchUi.View {
         restOn = false;
         sideBuzz = 0;
         setStart = System.getTimer();
+        setRest = lastEnd > 0 ? (setStart - lastEnd) / 1000 : null;   // vrai repos avant cette série
     }
 
     // séries à faire sur l'exercice : prévues + séries en plus demandées
@@ -144,8 +206,31 @@ class WorkoutView extends WatchUi.View {
         restOn = true;
         restBuzzed = false;
         restPre = false;
-        restLen = e["rp"] as Number;
-        restEnd = System.getTimer() + restLen * 1000;
+        lastEnd = System.getTimer();
+        // dernière série de l'exercice (et il reste quelque chose à faire) : changement d'exercice
+        chg = (setsDone[ei] as Number) + 1 >= setsOf(ei) && pendingAfter() > 0;
+        restLen = chg ? chgLen() : e["rp"] as Number;
+        if (express) {
+            restLen = restLen * 6 / 10;
+        }
+        restEnd = lastEnd + restLen * 1000;
+    }
+
+    // durée du changement d'exercice, réglée dans Cockpit (4 min par défaut)
+    function chgLen() as Number {
+        return S["cg"] != null ? S["cg"] as Number : 240;
+    }
+
+    // exercices encore à faire une fois la série en cours enregistrée
+    function pendingAfter() as Number {
+        var n = 0;
+        for (var i = 0; i < exos.size(); i++) {
+            var left = setsOf(i) - (setsDone[i] as Number) - (i == ei ? 1 : 0);
+            if (left > 0) {
+                n += 1;
+            }
+        }
+        return n;
     }
 
     function isEdit() as Boolean {
@@ -215,6 +300,7 @@ class WorkoutView extends WatchUi.View {
         }
         results.add([e["e"], kg > 0 ? kg : null, rv]);
         resEi.add(ei);
+        rests.add(setRest);
         setsDone[ei] = (setsDone[ei] as Number) + 1;
         if (kg > 0) {
             lastKg[e["e"]] = kg;
@@ -224,6 +310,7 @@ class WorkoutView extends WatchUi.View {
             return;
         }
         phase = PH_REST;   // le repos tourne déjà depuis la fin de la série
+        persist();
     }
 
     function nextSet() as Void {
@@ -282,6 +369,7 @@ class WorkoutView extends WatchUi.View {
             var r = results[results.size() - 1] as Array;
             results = results.slice(0, results.size() - 1);
             resEi = resEi.slice(0, resEi.size() - 1);
+            rests = rests.slice(0, rests.size() - 1);
             setsDone[ei] = (setsDone[ei] as Number) - 1;
             reps = (r[2] as Number) * (ex()["sd"] == 1 ? 2 : 1);   // gainage par côté : on revient au temps total
             kg = r[1] == null ? 0.0 : (r[1] as Numeric).toFloat();
@@ -293,11 +381,19 @@ class WorkoutView extends WatchUi.View {
             phase = PH_REST;
             restOn = true;
         }
+        persist();
         WatchUi.requestUpdate();
     }
 
     // menu : exercice suivant / précédent pas encore fini (l'exercice quitté garde ses séries restantes pour plus tard)
+    function isWarm(i as Number) as Boolean {
+        return (exos[i] as Dictionary)["e"].toString().find("Warmup ") == 0;
+    }
+
     function gotoExercise(d as Number) as Void {
+        if (isWarm(ei) && isPending(ei)) {
+            setsDone[ei] = setsOf(ei);   // échauffement sauté : il ne reviendra pas en fin de séance
+        }
         for (var n = ei + d; n >= 0 && n < exos.size(); n += d) {
             if (isPending(n)) {
                 ei = n;
@@ -306,6 +402,7 @@ class WorkoutView extends WatchUi.View {
                 break;
             }
         }
+        persist();
         WatchUi.requestUpdate();
     }
 
@@ -313,6 +410,13 @@ class WorkoutView extends WatchUi.View {
     function tick() as Void {
         if (Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(60, 80)]);
+        }
+    }
+
+    // 15 s avant la fin du repos : deux impulsions franches
+    function preBuzz() as Void {
+        if (Attention has :vibrate) {
+            Attention.vibrate([new Attention.VibeProfile(100, 350), new Attention.VibeProfile(0, 150), new Attention.VibeProfile(100, 350)]);
         }
     }
 
@@ -325,6 +429,8 @@ class WorkoutView extends WatchUi.View {
     // Fin de séance : enregistre (save = true) ou abandonne l'activité
     function finish(save as Boolean) as Void {
         timer.stop();
+        timerOn = false;
+        Application.Storage.deleteValue("live");
         // chiffres de l'activité pour le récap, avant d'arrêter l'enregistrement
         var info = Activity.getActivityInfo();
         var cal = info != null ? info.calories : null;
@@ -343,10 +449,9 @@ class WorkoutView extends WatchUi.View {
             session = null;
         }
         if (save) {
-            var t = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-            var day = t.year.toString() + "-" + (t.month as Number).format("%02d") + "-" + t.day.format("%02d");
             // envoyée au script Cockpit, qui la rattache à l'activité Strava du même moment
-            queueSeance({ "s" => S["id"], "d" => day, "h" => startHM, "x" => results });
+            // r : vrai repos avant chaque série ; xp : mode express utilisé
+            queueSeance({ "s" => S["id"], "d" => day, "h" => startHM, "x" => results, "r" => rests, "xp" => xpUsed ? 1 : 0 });
             uploader().send();
             home.status = "Séance " + S["id"].toString() + " enregistrée";
             // le récap remplace l'écran de séance : BACK ramènera à l'accueil
@@ -368,6 +473,7 @@ class WorkoutView extends WatchUi.View {
         if (phase == PH_REST && restOn && !isPending(ei)) {
             m.addItem(new WatchUi.MenuItem("Série en plus", (exos[ei] as Dictionary)["n"].toString(), :extra, {}));
         }
+        m.addItem(new WatchUi.MenuItem(express ? "Mode express : oui" : "Mode express : non", "repos à 60 %", :express, {}));
         m.addItem(new WatchUi.MenuItem("Exercice suivant", null, :next, {}));
         m.addItem(new WatchUi.MenuItem("Exercice précédent", null, :prev, {}));
         m.addItem(new WatchUi.MenuItem("Terminer et enregistrer", null, :save, {}));
@@ -380,6 +486,25 @@ class WorkoutView extends WatchUi.View {
             undo();
         } else if (id == :extra) {
             extra[ei] = (extra[ei] as Number) + 1;   // BACK lancera une série de plus du même exercice
+            if (chg && restOn) {
+                // ce n'est plus un changement d'exercice : repos normal depuis la fin de la série
+                chg = false;
+                restLen = ex()["rp"] as Number;
+                if (express) {
+                    restLen = restLen * 6 / 10;
+                }
+                restEnd = lastEnd + restLen * 1000;
+                restBuzzed = false;
+                restPre = false;
+            }
+            persist();
+            WatchUi.requestUpdate();
+        } else if (id == :express) {
+            express = !express;
+            if (express) {
+                xpUsed = true;
+            }
+            persist();
             WatchUi.requestUpdate();
         } else if (id == :next) {
             gotoExercise(1);
@@ -437,7 +562,7 @@ class WorkoutView extends WatchUi.View {
             var over = ms < 0;
             var secs = over ? (-ms) / 1000 : (ms + 999) / 1000;
             dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, h * 0.27, Graphics.FONT_SMALL, "Repos", c);
+            fitTextF(dc, h * 0.27, chg ? "Changement d'exercice" : (express ? "Repos express" : "Repos"), ACCENT, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
             var t = fmtTime(secs);
             dc.setColor(over ? Graphics.COLOR_RED : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, h * 0.47, Graphics.FONT_NUMBER_HOT, t, c);
@@ -653,7 +778,7 @@ class WorkoutView extends WatchUi.View {
             rc = 0;
         }
         var left = rc * 35 + (rc > 1 ? (rc - 1) * 120 : 0);
-        var sinceSet = inSet ? 0 : (System.getTimer() - (restEnd - (e0["rp"] as Number) * 1000)) / 1000;
+        var sinceSet = inSet || lastEnd == 0 ? 0 : (System.getTimer() - lastEnd) / 1000;
         if (!inSet && rc > 0) {
             var r0 = 120 - sinceSet;          // fin du repos en cours
             left += r0 > 0 ? r0 : 0;
@@ -664,9 +789,9 @@ class WorkoutView extends WatchUi.View {
                 continue;
             }
             var sn = setsOf(n) - (setsDone[n] as Number);
-            var trans = 240;
+            var trans = chgLen() * (express ? 6 : 10) / 10;
             if (firstN && rc == 0 && !inSet) {
-                trans = 240 - sinceSet;       // changement d'exercice déjà entamé
+                trans = trans - sinceSet;     // changement d'exercice déjà entamé
                 trans = trans > 0 ? trans : 0;
             }
             firstN = false;

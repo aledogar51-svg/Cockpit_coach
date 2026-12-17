@@ -232,7 +232,11 @@ function associerSeancesMontre_(data) {
       else sets.push([r[0], kg, r[2], 1]);
     });
     data.muscu = data.muscu || {};
-    data.muscu[String(best.id)] = { date: w.d, sets: sets, src: 'montre' };
+    const entree = { date: w.d, sets: sets, src: 'montre' };
+    // vrai repos avant chaque série (même ordre que les séries une par une) et mode express : Cockpit en tient compte pour la progression
+    if (Array.isArray(w.r) && w.r.length === w.x.length) entree.rest = w.r.map(v => v == null ? null : Math.round(v));
+    if (w.xp) entree.exp = 1;
+    data.muscu[String(best.id)] = entree;
     best.cockpit = w.s;
     n++;
   });
@@ -355,6 +359,7 @@ function synchroniser(options) {
     let courses = 0;
     if (!depuisAppli) { try { courses = detailsCourses_(data, token, 2); } catch (e) { console.warn(e); } }
     try { menage = nettoyageQuotidien_(data, token); } catch (e) { console.warn(e); }
+    if (!depuisAppli) { try { sauvegardeHebdo_(); } catch (e) { console.warn(e); } }
     if (!depuisAppli) { try { analysees = traiterRecords_(data, token, 20); } catch (e) { console.warn(e); } }
     if (nouvelles || modifiees || menage || analysees || muscu || courses) ecrireDonnees_(data);
     return { statut: 'ok', recues: recues.length, nouvelles: nouvelles, modifiees: modifiees, records_en_attente: fileRecords_().length, muscu_integrees: muscu };
@@ -393,13 +398,14 @@ function doPost(e) {
     return json_({ ok: true });
   }
   if (p.action === 'seance') {
-    // Séance envoyée par l'appli montre : { s: 'C', d: '2026-12-01', h: '12:09', x: [[exercice, kg, reps], ...] }
+    // Séance envoyée par l'appli montre : { s: 'C', d: '2026-12-01', h: '12:09', x: [[exercice, kg, reps], ...],
+    //   r: [vrai repos en s avant chaque série (null pour la 1re)], xp: 1 si le mode express a servi }
     const w = JSON.parse((e.postData && e.postData.contents) || '{}');
     if (!w || !w.s || !w.d || !Array.isArray(w.x) || !w.x.length) return json_({ error: 'Séance vide.' });
     const props = PropertiesService.getScriptProperties();
     let file = [];
     try { file = JSON.parse(props.getProperty('SEANCES_MONTRE') || '[]'); } catch (err) { file = []; }
-    if (!file.some(f => f.s === w.s && f.d === w.d && f.h === w.h)) file.push({ s: w.s, d: w.d, h: w.h || '', x: w.x });
+    if (!file.some(f => f.s === w.s && f.d === w.d && f.h === w.h)) file.push({ s: w.s, d: w.d, h: w.h || '', x: w.x, r: Array.isArray(w.r) && w.r.length === w.x.length ? w.r : null, xp: w.xp ? 1 : 0 });
     props.setProperty('SEANCES_MONTRE', JSON.stringify(file.slice(-8)));
     let liees = 0;
     try {
@@ -461,6 +467,23 @@ function majRecords_(data, d) {
     }
   });
   data.records.sort((x, y) => ORDRE_RECORDS.indexOf(x.label) - ORDRE_RECORDS.indexOf(y.label));
+}
+
+// Une fois par semaine : copie de cockpit-data.json dans le dossier « Cockpit sauvegardes » (à côté du fichier), 4 copies gardées.
+function sauvegardeHebdo_() {
+  const props = PropertiesService.getScriptProperties();
+  const derniere = +(props.getProperty('DERNIERE_SAUVEGARDE') || 0);
+  if (Date.now() - derniere < 7 * 86400e3) return;
+  const src = DriveApp.getFileById(idFichier_());
+  const parents = src.getParents(), parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  const it = parent.getFoldersByName('Cockpit sauvegardes');
+  const dossier = it.hasNext() ? it.next() : parent.createFolder('Cockpit sauvegardes');
+  src.makeCopy('cockpit-data ' + Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd') + '.json', dossier);
+  const copies = [];
+  const fichiers = dossier.getFiles();
+  while (fichiers.hasNext()) { const f = fichiers.next(); if (/^cockpit-data .*\.json$/.test(f.getName())) copies.push(f); }
+  copies.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(4).forEach(f => f.setTrashed(true));
+  props.setProperty('DERNIERE_SAUVEGARDE', String(Date.now()));
 }
 
 function trier_(arr) { return arr.sort((a, b) => String(b.start).localeCompare(String(a.start))); }
