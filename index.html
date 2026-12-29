@@ -134,6 +134,7 @@
   .day .b{width:100%;max-width:42px;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;color:#0E1013}
   .day .b.rest{background:#1F2328;color:#6B7480} .day .b.todo{border:1.5px dashed #3A4148;color:#6B7480} .day.today .b.todo{border:2px solid var(--accent);color:var(--accent)}
   .day .mu{width:6px;height:6px;border-radius:3px} .day .mu.on{background:var(--muscu)}
+  .days.cal{gap:4px 5px;margin-top:10px} .days.cal > .l{font-size:11px;color:var(--muted);text-align:center} .days.cal .day{gap:3px} .days.cal .b{border-radius:9px;font-size:13px;max-width:40px;position:relative} .days.cal .b .dn{position:absolute;top:3px;left:5px;font-size:8.5px;font-weight:600;opacity:.6} .days.cal .b.rest,.days.cal .b.fut,.days.cal .b.todo{font-size:11px;font-weight:500} .day .b.fut{color:#4A525B}
   .tips{background:#1B2410;border-color:#34461A} .tip{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:#E3E8D8;margin-top:10px} .tip b{font-family:'Space Grotesk',sans-serif;color:var(--accent)}
   .seg{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap} .seg button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #2A2F35;background:transparent;font-size:12px;cursor:pointer} .seg button{white-space:nowrap;flex-shrink:0} .seg button[aria-pressed=true]{background:var(--accent);color:#0E1013;border-color:var(--accent);font-weight:700}
   .chart{display:block;width:100%;height:auto;margin-top:8px} .chart-l{display:grid;font-size:10px;color:var(--muted);text-align:center;margin-top:2px}
@@ -233,7 +234,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-17 · repos court, express, changement d’exercice';
+  const APP_VERSION = '2026-12-29 · calendrier du mois';
   const LS_DATA = 'cockpit.data.v1', LS_CFG = 'cockpit.cfg.v2', LS_GOAL = 'cockpit.goal.v1';
   const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
   const CAT = {
@@ -497,6 +498,7 @@
       ${segs.map((sg) => `<polyline points="${sg.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}${dots}</svg>${labels}`;
   }
   let PROG = 'ef';
+  let CAL_M = null;   // mois affiché dans le calendrier (1er du mois)
 
   function viewCockpit(now) {
     const acts = DATA.acts, G = goal();
@@ -566,13 +568,39 @@
       else b = `<div class="b rest">–</div>`;
       return `<div class="day ${isToday ? 'today' : ''}"><span class="l">${l}</span>${b}<span class="mu ${m ? 'on' : ''}"></span></div>`;
     }).join('');
-    const hist = [1, 2, 3].map((k) => { const s0 = new Date(ws.getTime() - 7 * k * DAY); const n = runsOf(s0).length; return `S${isoWeek(s0)} : ${n}/${goalN}${n >= goalN ? ' ✓' : ''}`; });
     let streak = 0; for (let k = 1; k <= 52; k++) { if (runsOf(new Date(ws.getTime() - 7 * k * DAY)).length >= goalN) streak++; else break; }
+    // calendrier du mois (flèches pour changer de mois, toucher le titre pour en choisir un)
+    if (!CAL_M) CAL_M = new Date(now.getFullYear(), now.getMonth(), 1);
+    const m0 = CAL_M, m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 1);
+    const monthActs = acts.filter((a) => a.date >= m0 && a.date < m1);
+    const mRuns = monthActs.filter((a) => a.run), mMuscu = monthActs.filter((a) => a.cat === 'muscu');
+    const g0 = weekStart(m0), cells = [];
+    for (let d = g0; d < m1 || cells.length % 7; d = new Date(d.getTime() + DAY)) {
+      const d1 = new Date(d.getTime() + DAY), inM = d >= m0 && d < m1;
+      const r = acts.filter((a) => a.run && a.date >= d && a.date < d1), m = acts.some((a) => a.cat === 'muscu' && a.date >= d && a.date < d1);
+      const isToday = d.getTime() === today, future = d.getTime() > today;
+      let b;
+      if (r.length) b = `<div class="b" style="background:${CAT[r[0].cat].color}" title="${esc(r.map((x) => x.name).join(' + '))}"><span class="dn">${d.getDate()}</span>${fr0(sum(r, (x) => x.km))}</div>`;
+      else if (isToday) b = `<div class="b todo">${d.getDate()}</div>`;
+      else if (future) b = `<div class="b fut">${d.getDate()}</div>`;
+      else b = `<div class="b rest">${d.getDate()}</div>`;
+      cells.push(`<div class="day ${isToday ? 'today' : ''}" style="${inM ? '' : 'opacity:.28'}">${b}<span class="mu ${m ? 'on' : ''}"></span></div>`);
+      if (cells.length > 42) break;
+    }
+    const cats = [...new Set(mRuns.map((a) => a.cat))].filter((c) => CAT[c]);
+    const mName = m0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const isCur = m0.getFullYear() === now.getFullYear() && m0.getMonth() === now.getMonth();
     parts.push(`<section class="card">
-      <div class="row" style="align-items:center"><div><div class="label">Ma semaine</div><div style="font-size:15px;font-weight:600;margin-top:2px">${done} / ${goalN} entraînements${thisMuscu.length ? ` <span style="color:var(--muted);font-weight:400">· +${thisMuscu.length} muscu</span>` : ''}</div></div>
+      <div class="row" style="align-items:center"><div><div class="label">Ma semaine</div><div style="font-size:15px;font-weight:600;margin-top:2px">${done} / ${goalN} entraînements${thisMuscu.length ? ` <span style="color:var(--muted);font-weight:400">· +${thisMuscu.length} muscu</span>` : ''}</div>${streak >= 2 ? `<div class="small" style="color:var(--accent);margin-top:2px">${streak} sem. d'affilée à l'objectif</div>` : ''}</div>
       <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="${done} entraînements sur ${goalN}"><circle cx="28" cy="28" r="23" fill="none" stroke="#2C3238" stroke-width="6"/>${done ? `<circle cx="28" cy="28" r="23" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/>` : ''}<text x="28" y="33" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="#F2F4F5">${done}/${goalN}</text></svg></div>
-      <div class="days">${dayCells}</div>
-      <div class="row" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:12px;color:var(--muted)"><span>${hist.join(' · ')}</span>${streak >= 2 ? `<span style="color:var(--accent);white-space:nowrap">${streak} sem. d'affilée</span>` : ''}</div>
+      <div class="row" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px;align-items:center">
+        <button class="btn ghost" data-cal="-1" style="min-height:36px;width:40px;padding:0" aria-label="Mois précédent">‹</button>
+        <label style="position:relative;text-align:center;cursor:pointer"><span style="font-size:15px;font-weight:700;text-transform:capitalize">${esc(mName)}</span> <span class="small">▾</span>
+          <input type="month" id="cal-pick" value="${m0.getFullYear()}-${String(m0.getMonth() + 1).padStart(2, '0')}" max="${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}" aria-label="Choisir un mois" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer"></label>
+        <button class="btn ghost" data-cal="1" style="min-height:36px;width:40px;padding:0" aria-label="Mois suivant" ${isCur ? 'disabled' : ''}>›</button></div>
+      <div class="small" style="text-align:center;margin-top:4px">${isCur ? '' : '<button data-cal="0" style="background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer">Revenir au mois en cours</button> · '}${mRuns.length} sortie${mRuns.length > 1 ? 's' : ''} · ${fr0(sum(mRuns, (a) => a.km))} km${mMuscu.length ? ` · ${mMuscu.length} muscu` : ''}</div>
+      <div class="days cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => `<span class="l">${l}</span>`).join('')}${cells.join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11px;color:var(--muted)">${cats.map((c) => `<span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${CAT[c].color};margin-right:4px;vertical-align:-1px"></i>${esc(CAT[c].label)}</span>`).join('')}<span><i style="display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--muscu);margin-right:4px;vertical-align:1px"></i>Muscu</span><span>grand chiffre = km du jour</span></div>
     </section>`);
 
     // 4. Conseils du jour
@@ -1828,6 +1856,8 @@
     v.querySelectorAll('[data-pdc]').forEach((b) => b.addEventListener('click', () => { setPdc(Math.round((getPdc() + +b.dataset.pdc) * 2) / 2); const y = window.scrollY; render(); window.scrollTo(0, y); }));
     v.querySelectorAll('[data-niv]').forEach((r) => { const go = () => { MU_NIV_OPEN = MU_NIV_OPEN === r.dataset.niv ? null : r.dataset.niv; const y = window.scrollY; render(); window.scrollTo(0, y); }; r.addEventListener('click', go); r.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); });
     const pick = v.querySelector('#mu-exo'); if (pick) pick.addEventListener('change', () => { MU_EXO = pick.value; const y = window.scrollY; render(); window.scrollTo(0, y); });
+    v.querySelectorAll('[data-cal]').forEach((b) => b.addEventListener('click', (ev) => { ev.preventDefault(); const k = +b.dataset.cal, n = new Date(); CAL_M = k === 0 ? new Date(n.getFullYear(), n.getMonth(), 1) : new Date(CAL_M.getFullYear(), CAL_M.getMonth() + k, 1); const y = window.scrollY; render(); window.scrollTo(0, y); }));
+    const cp = v.querySelector('#cal-pick'); if (cp) cp.addEventListener('change', () => { const m = /^(\d{4})-(\d{2})$/.exec(cp.value); if (!m) return; CAL_M = new Date(+m[1], +m[2] - 1, 1); const y = window.scrollY; render(); window.scrollTo(0, y); });
     v.querySelectorAll('[data-prog]').forEach((b) => b.addEventListener('click', () => { PROG = b.dataset.prog; const y = window.scrollY; render(); window.scrollTo(0, y); }));
   }
 
